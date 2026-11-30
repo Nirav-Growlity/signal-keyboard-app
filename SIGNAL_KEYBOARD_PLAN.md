@@ -31,6 +31,9 @@ else it's the normal FUTO Keyboard, with no extra battery or memory use.
 - [x] Fork, with the `signal-keyboard` branch on top of `upstream/master`
 - [x] Allowlist setting + settings screen + LM gating + delayed unload
 - [x] `signal` build flavor, modified-version notices
+- [x] First personal model trained (separate private repo). On held-out messages vs the stock model:
+      perplexity 906 → 42, autocorrect 15% → 48% (synthetic typos) and 20% → 36% (real typos),
+      next-word 0.1% → 3.9% (still low; train longer)
 - [ ] First successful build: `gradlew assembleSignalDebug` (JDK 17, SDK 35, NDK 28.2.13676358)
 - [ ] Install on the phone (`adb install -r`), enable it as the default keyboard
 - [ ] Import the personal model (Predictive text → Language models), set it for English
