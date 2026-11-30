@@ -12,7 +12,7 @@ functionality are kept unchanged.
   Settings → Predictive text → *AI suggestions in these apps*.
 - **Separate app id** (`signal` build flavor, `.signalkeyboard` suffix), so it installs next to the official app.
 - Designed to be used with a personal language model fine-tuned on your own messages
-  (tools: [signal-keyboard](https://github.com/Nirav-Growlity/signal-keyboard)). No personal model or data is
+  (training tools in a separate private repo). No personal model or data is
   included in this repository: a model trained on private chats can reproduce them, so import yours on the
   device via Settings → Predictive text → Language models.
 
