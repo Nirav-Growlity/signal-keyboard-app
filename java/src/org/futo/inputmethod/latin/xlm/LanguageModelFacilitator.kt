@@ -9,8 +9,11 @@ import androidx.lifecycle.LifecycleCoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import org.futo.inputmethod.latin.uix.settings.pages.AiAppAllowlist
 import kotlinx.coroutines.withContext
 import org.futo.inputmethod.engine.general.OnGetSuggestedWordsCallbackWithInputStyle
 import org.futo.inputmethod.keyboard.Keyboard
@@ -440,8 +443,30 @@ public class LanguageModelFacilitator(
         }
     }
 
+    // Signal Keyboard: only run the LM in allowed apps; free it a while after leaving them
+    private var unloadJob: Job? = null
+
+    private fun isAppAllowed(): Boolean {
+        val allowed = AiAppAllowlist.isAllowed(context, settings.current.mInputAttributes.mTargetApplicationPackageName)
+        if (allowed) {
+            unloadJob?.cancel()
+            unloadJob = null
+        }
+        return allowed
+    }
+
+    private fun scheduleUnload() {
+        if (languageModel == null || unloadJob != null) return
+        unloadJob = lifecycleScope.launch {
+            delay(AiAppAllowlist.UNLOAD_DELAY_MS)
+            withContext(Dispatchers.Default) { destroyModel() }
+            unloadJob = null
+        }
+    }
+
     public fun shouldPassThroughToLegacy(): Boolean = when {
         (!settings.current.mTransformerPredictionEnabled) -> true
+        (!isAppAllowed()) -> true
         (dictionaryFacilitator.primaryLocale.language == skipLanguage) -> true
         (transformerDisabled) -> true
         else -> false
@@ -623,6 +648,9 @@ public class LanguageModelFacilitator(
     public fun onStartInput() {
         transformerDisabled = false
         numConsecutiveTimeouts = 0
+        // Signal Keyboard: start the unload timer on every new text field; typing in an
+        // allowed app cancels it again (see isAppAllowed)
+        scheduleUnload()
     }
 
     public fun isTransformerDisabled(): Boolean = transformerDisabled

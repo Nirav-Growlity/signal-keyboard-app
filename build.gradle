@@ -306,6 +306,20 @@ android {
             buildConfigField "String", "PAYMENT_PRICE", "FUTOPAY_PRICE"
         }
 
+        // Signal Keyboard: personal modified build, installs alongside the official FUTO Keyboard
+        signal {
+            dimension "buildType"
+            applicationIdSuffix ".signalkeyboard"
+            versionNameSuffix "-signalkeyboard"
+
+            buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
+            buildConfigField "boolean", "UPDATE_CHECKING", "false"
+            buildConfigField "boolean", "UPDATE_CHECKING_NETWORK", "false"
+            buildConfigField "String", "BRANCH", "\"${getBranch()}\""
+
+            buildConfigField "String", "PAYMENT_PRICE", "FUTOPAY_PRICE"
+        }
+
         playstore {
             dimension "buildType"
             applicationIdSuffix ".playstore"

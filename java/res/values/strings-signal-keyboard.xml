@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signal Keyboard: personal modification of FUTO Keyboard -->
+<resources>
+    <string name="signal_keyboard_ai_apps_title" translatable="false">AI suggestions in these apps</string>
+    <string name="signal_keyboard_ai_apps_subtitle" translatable="false">The language model only runs in the apps you switch on (default: Signal)</string>
+</resources>

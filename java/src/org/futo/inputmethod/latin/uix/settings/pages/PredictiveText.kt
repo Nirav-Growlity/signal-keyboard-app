@@ -40,6 +40,15 @@ val PredictiveTextMenu = UserSettingsMenu(
         //    setting = USE_TRANSFORMER_FINETUNING
         //).copy(visibilityCheck = visibilityCheckLMEnabled),
 
+        // Signal Keyboard: choose which apps may use the language model
+        userSettingNavigationItem(
+            title = R.string.signal_keyboard_ai_apps_title,
+            subtitle = R.string.signal_keyboard_ai_apps_subtitle,
+            style = NavigationItemStyle.HomePrimary,
+            navigateTo = "aiApps",
+            icon = R.drawable.cpu
+        ).copy(visibilityCheck = visibilityCheckLMEnabled),
+
         userSettingNavigationItem(
             title = R.string.prediction_settings_transformer_models,
             style = NavigationItemStyle.HomeTertiary,

@@ -1,5 +1,9 @@
 # FUTO Keyboard
 
+> **This is a modified version of FUTO Keyboard ("Signal Keyboard"), not the official app.**
+> It is a personal, non-commercial modification under the FUTO Source First License 1.1. See [SIGNAL_KEYBOARD.md](SIGNAL_KEYBOARD.md) for what was changed.
+> For the official keyboard, go to [keyboard.futo.tech](https://keyboard.futo.tech/).
+
 The goal is to make a good modern keyboard that stays offline and doesn't spy on you. This keyboard is a fork of [LatinIME, The Android Open-Source Keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME), with significant changes made to it.
 
 Check out the [FUTO Keyboard website](https://keyboard.futo.tech/) for downloads and more information.
