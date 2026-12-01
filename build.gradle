@@ -370,6 +370,13 @@ android {
             res.srcDirs = ['java/unstable/res', translationsWithoutEngValues('translations/devbuild')]
         }
 
+        // Signal Keyboard: in-app updater permissions, only in this flavor
+        signal {
+            // CrashLoggingApplication without crash reporting (same as the Play Store build)
+            java.srcDirs = ['common/src', 'java/src', 'java/playstore/java']
+            manifest.srcFile 'java/signal/AndroidManifest.xml'
+        }
+
         androidTest {
             res.srcDirs = ['tests/res']
             java.srcDirs = ['tests/src']

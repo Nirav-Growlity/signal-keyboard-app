@@ -182,6 +182,7 @@ fun SettingsNavigator(
             composable("devkeyboard") { DevKeyboardScreen(navController) }
             composable("blacklist") { BlacklistScreen(navController) }
             composable("aiApps") { org.futo.inputmethod.latin.uix.settings.pages.AiAppsScreen(navController) }
+            composable(org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateScreen(navController) }
             composable("payment") { PaymentScreen(navController) { navController.navigateUp() } }
             composable("paid") { PaymentThankYouScreen { navController.navigateUp() } }
             composable("credits") { CreditsScreen(navController) }

@@ -34,9 +34,12 @@ else it's the normal FUTO Keyboard, with no extra battery or memory use.
 - [x] First personal model trained (separate private repo). On held-out messages vs the stock model:
       perplexity 906 → 42, autocorrect 15% → 48% (synthetic typos) and 20% → 36% (real typos),
       next-word 0.1% → 3.9% (still low; train longer)
-- [ ] First successful build: `gradlew assembleSignalDebug` (JDK 17, SDK 35, NDK 28.2.13676358)
-- [ ] Install on the phone (`adb install -r`), enable it as the default keyboard
-- [ ] Import the personal model (Predictive text → Language models), set it for English
+- [x] First successful build: signed release via `signal-release.ps1` (JDK 17, SDK 35, NDK 28.2.13676358)
+- [x] In-app updater from GitHub releases (Settings → Check for updates manually)
+- [x] Emulator test (Android 15): setup, allowlist screen saves and sorts, update check reaches GitHub,
+      personal model imports and becomes the active English model, no crashes
+- [ ] Install on the phone from the GitHub release, enable it as the default keyboard
+- [ ] Import the personal model (Text Prediction → Transformer Models → Import from file), set it for English
 - [ ] Test in an allowed app: suggestions and autocorrect in my style; Hinglish isn't "corrected" to English
 - [ ] Test in other apps: works normally, model not used, memory freed after 3 min
 - [ ] Measure: suggestion latency (no LM timeouts), battery over a day vs. the stock keyboard

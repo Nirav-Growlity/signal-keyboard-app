@@ -96,6 +96,11 @@ fun Context.openURI(uri: String, newTask: Boolean = false) {
 }
 
 fun Context.openManualUpdateCheck() {
+    // Signal Keyboard: check this fork's GitHub releases inside the app instead of FUTO's website
+    if(BuildConfig.FLAVOR == "signal") {
+        org.futo.inputmethod.latin.uix.settings.SettingsActivity.openToNavDest(this, org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.NAV_PATH)
+        return
+    }
     openURI("https://keyboard.futo.tech/manual_update?version=${BuildConfig.VERSION_CODE}&build=${BuildConfig.FLAVOR}".let {
         if(BuildConfig.BRANCH != "master") {
             it + "&branch=${BuildConfig.BRANCH}&name=${BuildConfig.VERSION_NAME}"

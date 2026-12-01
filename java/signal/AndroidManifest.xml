@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signal Keyboard (personal modification of FUTO Keyboard): in-app updates from GitHub releases.
+     Only the "Check for updates" screen uses the network. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <receiver android:name="org.futo.inputmethod.updates.InstallReceiver" android:exported="false" />
+    </application>
+</manifest>
