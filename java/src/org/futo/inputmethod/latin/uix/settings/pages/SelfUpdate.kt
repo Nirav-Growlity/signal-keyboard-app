@@ -234,8 +234,11 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                         Text(s.release.notes, Modifier.padding(top = 8.dp))
                     }
                     Button(onClick = { install(s.release) }, Modifier.padding(top = 12.dp)) {
-                        Text(if (SelfUpdater.canInstall(context)) "Download and install"
-                             else "Allow installing updates")
+                        Text("Download and install")
+                    }
+                    if (!SelfUpdater.canInstall(context)) {
+                        Text("The first time, Android asks you to allow this app to install updates. " +
+                            "Switch it on, come back, and tap the button again.", Modifier.padding(top = 8.dp))
                     }
                 }
                 is UpdateState.Downloading -> {
