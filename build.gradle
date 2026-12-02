@@ -376,6 +376,7 @@ android {
             java.srcDirs = ['common/src', 'java/src', 'java/playstore/java']
             manifest.srcFile 'java/signal/AndroidManifest.xml'
             res.srcDirs += ['java/signal/res'] // blue launcher icon background
+            assets.srcDirs += ['java/signal/assets'] // Emoji Kitchen data for the GIF & sticker panel
         }
 
         androidTest {

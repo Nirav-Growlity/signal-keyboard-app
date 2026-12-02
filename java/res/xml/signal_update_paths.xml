@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Signal Keyboard: downloaded update APKs, shared with Android's package installer (see SelfUpdate.kt) -->
+<!-- Signal Keyboard: downloaded update APKs, shared with Android's package installer (see SelfUpdate.kt),
+     and GIFs/stickers picked in the GIF & sticker panel, shared with the app being typed in (GifMedia.kt) -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <cache-path name="media" path="media/" />
 </paths>

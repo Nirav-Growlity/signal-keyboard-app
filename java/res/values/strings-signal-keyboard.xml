@@ -3,4 +3,7 @@
 <resources>
     <string name="signal_keyboard_ai_apps_title" translatable="false">AI suggestions in these apps</string>
     <string name="signal_keyboard_ai_apps_subtitle" translatable="false">The language model only runs in the apps you switch on (default: Signal)</string>
+    <string name="action_gif_sticker_title" translatable="false">GIFs &amp; stickers</string>
+    <string name="gif_sticker_settings_title" translatable="false">GIFs &amp; stickers</string>
+    <string name="gif_sticker_settings_subtitle" translatable="false">KLIPY API key, content filter</string>
 </resources>

@@ -202,7 +202,11 @@ object SettingsExporter {
         zipOut.closeEntry()
 
         // Collect preferences
-        context.getUnlockedPreferences()?.let { prefs ->
+        context.getUnlockedPreferences()?.let { allPrefs ->
+            // Signal Keyboard: the user's KLIPY API key is never put in a backup file
+            val prefs = allPrefs.toMutablePreferences().apply {
+                remove(org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.KlipyApiKey.key)
+            }
             zipOut.putNextEntry(ZipEntry(datastoreFileName))
             val array = ByteArrayOutputStream()
             val sink = array.sink().buffer()
@@ -355,7 +359,16 @@ object SettingsExporter {
                 entry.name == datastoreFileName -> {
                     val prefsData = zipIn.readAllBytesCompat()
                     val prefs = PreferencesSerializer.readFrom(prefsData.inputStream().source().buffer())
-                    context.dataStore.updateData { prefs }
+                    // Signal Keyboard: backups have no KLIPY API key, so keep the one already set
+                    val klipyKey = org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.KlipyApiKey.key
+                    context.dataStore.updateData { current ->
+                        val keep = current[klipyKey]
+                        if (keep != null && prefs[klipyKey] == null) {
+                            prefs.toMutablePreferences().apply { this[klipyKey] = keep }
+                        } else {
+                            prefs
+                        }
+                    }
                 }
 
                 entry.name == sharedPreferencesFileName -> {

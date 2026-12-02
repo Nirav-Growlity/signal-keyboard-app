@@ -15,7 +15,12 @@ functionality are kept unchanged.
   periodic update reminder) opens an update screen that fetches the latest release, downloads the APK to the
   cache and opens Android's own installer for it ("Do you want to update this app?"; the app then closes and
   is replaced, data kept). Only the `signal` flavor has the `INTERNET` and
-  `REQUEST_INSTALL_PACKAGES` permissions, and only that screen uses the network. No crash reporting.
+  `REQUEST_INSTALL_PACKAGES` permissions; only that screen and the GIF panel (below) use the network. No crash reporting.
+- **GIFs, stickers and Emoji Kitchen** (Gboard-style panel): GIF button in the tool row (or Actions → *GIFs & stickers*).
+  GIFs and searchable stickers come from [KLIPY](https://docs.klipy.com/getting-started) with your own free API key
+  (Settings → *GIFs & stickers*; never included in settings backups); Emoji Kitchen mixes come from Google's
+  gstatic CDN and need no key. Picked images are downloaded to `cache/media/` (deleted after 24 h) and sent with
+  `commitContent`, so it works in every app that accepts images. Nothing goes online until the panel is opened.
 - Designed to be used with a personal language model fine-tuned on your own messages
   (training tools in a separate private repo). No personal model or data is
   included in this repository: a model trained on private chats can reproduce them, so import yours on the
@@ -34,6 +39,13 @@ functionality are kept unchanged.
 - `build.gradle`: `signal` flavor (uses the Play Store flavor's `CrashLoggingApplication`, i.e. no crash reporting)
 - `signal-release.ps1` (new), `.github/workflows/signal-release.yml` (new): signed release builds on GitHub Actions
 - `tools/signal-dict/` (new): builds custom `.dict` dictionaries
+- GIF & sticker panel: `java/src/org/futo/inputmethod/latin/uix/actions/gif/` (new: `GifStickerAction.kt` panel,
+  `KlipyClient.kt`, `GifMedia.kt` image loader + download/send, `EmojiKitchenData.kt`, `GifStickerSettings.kt`
+  settings page and keys `klipyApiKey`, `klipyContentFilter`, `klipyCustomerId`), `actions/Registry.kt` (appended
+  `gif_sticker`), `SignalToolbar.kt`, `SettingsNavigator.kt`, `Home.kt`, `SettingsExporter.kt` (API key left out of
+  backups), `java/res/drawable/gif_box.xml`, `java/res/xml/signal_update_paths.xml` (`media/` path),
+  `java/signal/assets/emoji_kitchen.bin` + `tools/emoji-kitchen/build_emoji_kitchen.py` (regenerate from
+  xsalazar/emoji-kitchen-backend `app/metadata.json`, downloaded outside the repo), `build.gradle` (signal assets dir)
 - Typing tweaks: auto-capitalization off by default (`Settings.java`, `SettingsValues.java`, `Typing.kt`),
   Gboard-style key preview (`KeyPreviewChoreographer.java`, `config-common.xml`)
 - Look: Material You keyboard theme as default (`theme/presets/SignalMaterial.kt`, `ThemeOptions.kt`, ...)

@@ -27,9 +27,10 @@ import org.futo.inputmethod.latin.uix.actions.TextEditAction
 import org.futo.inputmethod.latin.uix.actions.ThemeAction
 import org.futo.inputmethod.latin.uix.actions.UndoAction
 
-/** Same order as Gboard's toolbar: settings, clipboard, undo, then text editing and theme. */
+/** Same order as Gboard's toolbar: settings, GIFs, clipboard, undo, then text editing and theme. */
 private val GboardToolbarActions = listOf(
     SettingsAction,
+    org.futo.inputmethod.latin.uix.actions.gif.GifStickerAction,
     ClipboardHistoryAction,
     UndoAction,
     TextEditAction,

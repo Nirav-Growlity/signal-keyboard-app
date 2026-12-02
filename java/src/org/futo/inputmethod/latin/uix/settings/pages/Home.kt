@@ -132,6 +132,15 @@ val HomeScreenLite = UserSettingsMenu(
             icon = R.drawable.smile
         ),
 
+        // Signal Keyboard: GIF & sticker panel settings
+        userSettingNavigationItem(
+            title = R.string.gif_sticker_settings_title,
+            subtitle = R.string.gif_sticker_settings_subtitle,
+            style = NavigationItemStyle.HomeTertiary,
+            navigateTo = org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.NAV_PATH,
+            icon = R.drawable.gif_box
+        ),
+
         userSettingNavigationItem(
             title = R.string.theme_settings_title,
             style = NavigationItemStyle.HomeTertiary,
