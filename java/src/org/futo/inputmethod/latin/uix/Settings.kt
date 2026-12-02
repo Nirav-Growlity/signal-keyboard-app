@@ -263,6 +263,11 @@ class DataStoreHelper {
             }
         }
 
+        // Signal Keyboard: lets setSettingBlocking() make a value readable at once (see there)
+        fun<T> setCachedSetting(key: Preferences.Key<T>, value: T) {
+            currentPreferences = currentPreferences.toMutablePreferences().apply { this[key] = value }
+        }
+
         @JvmStatic
         fun<T> getSettingOrNull(key: Preferences.Key<T>): T? = currentPreferences[key]
 
@@ -313,10 +318,28 @@ fun <T> Context.getSettingBlocking(key: SettingsKey<T>): T {
     return getSettingBlocking(key.key, key.default)
 }
 
+// Signal Keyboard: blocking writes run on one background thread, in order, and the caller waits at most
+// a moment. A plain runBlocking { dataStore.edit } on the main thread never returned on Android 17 (fresh
+// install: Subtypes.addLanguage in LatinIME.onCreate) and in SettingsActivity.onCreate (Android 15), which
+// froze the keyboard and the settings app on the FUTO logo. If the wait times out the write still finishes
+// in the background, and the in-memory copy read by getSettingBlocking is updated right away.
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+private val blockingWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+@OptIn(DelicateCoroutinesApi::class)
 fun <T> Context.setSettingBlocking(key: Preferences.Key<T>, value: T) {
     val context = this
+    DataStoreHelper.setCachedSetting(key, value)
+    val write = GlobalScope.launch(blockingWriteDispatcher) {
+        try {
+            context.setSetting(key, value)
+        } catch (e: Exception) {
+            Log.e("Settings", "Could not save setting ${key.name}", e)
+        }
+    }
+    val onMainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
     runBlocking {
-        context.setSetting(key, value)
+        kotlinx.coroutines.withTimeoutOrNull(if (onMainThread) 1_000L else 10_000L) { write.join() }
     }
 }
 
