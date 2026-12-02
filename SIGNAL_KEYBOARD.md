@@ -47,7 +47,8 @@ the imported model and dictionary, the personal dictionary and clipboard. When a
   (for example `Settings.DEFAULT_AUTO_CAP`), never write it on startup;
 - never rename or remove a settings key, clear data, or change the package name or signing key;
 - a one-time migration that writes a setting needs the user's explicit OK and a "done" flag so it runs
-  only once (none so far).
+  only once (the only one: the switch to the Material You theme on 2026-12-02, which the owner asked for;
+  `migrateToSignalMaterialThemeOnce`, flag `signalGboardThemeApplied`).
 
 The release workflow enforces part of this: `.github/scripts/settings_guard.py` fails the build if a
 settings key that existed in the last release is gone, and lists new code that writes settings. A key

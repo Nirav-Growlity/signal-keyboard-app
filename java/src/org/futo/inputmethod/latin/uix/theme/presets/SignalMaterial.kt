@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.ExtraColors
 import org.futo.inputmethod.latin.uix.KeyboardColorScheme
+import org.futo.inputmethod.latin.uix.getSettingBlocking
+import org.futo.inputmethod.latin.uix.setSettingBlocking
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeOptions
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 
@@ -184,3 +186,17 @@ val SignalMaterialTheme = ThemeOption(
         gboardStyle(scheme, isLight)
     }
 )
+
+// Signal Keyboard: switch existing installs to the Gboard-style theme once. New installs get it as the
+// default anyway, but phones that already had a theme saved (e.g. from setup) would keep the old look.
+// The owner explicitly asked for this on 2026-12-02 ("change everyone to that ui with this update").
+// After this runs once, a theme picked later in Settings -> Theme is left alone. This is the only
+// setting the update writes; any new forced switch needs a new flag key (and the owner's OK).
+private val SignalThemeMigrated = androidx.datastore.preferences.core.booleanPreferencesKey("signalGboardThemeApplied")
+
+fun migrateToSignalMaterialThemeOnce(context: Context) {
+    if (org.futo.inputmethod.latin.BuildConfig.FLAVOR != "signal") return
+    if (context.getSettingBlocking(SignalThemeMigrated, false)) return
+    context.setSettingBlocking(org.futo.inputmethod.latin.uix.THEME_KEY.key, SignalMaterialTheme.key)
+    context.setSettingBlocking(SignalThemeMigrated, true)
+}
