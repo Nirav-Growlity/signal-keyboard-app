@@ -699,6 +699,14 @@ fun SlateIconCircle(icon: @Composable () -> Unit) {
     }
 }
 
+/** A toggle's leading icon wrapped in [SlateIconCircle] when the Slate style is on; unchanged otherwise. */
+@Composable
+fun slateWrapIcon(icon: (@Composable () -> Unit)?): (@Composable () -> Unit)? {
+    if (icon == null || !slateActive()) return icon
+    val wrapped: @Composable () -> Unit = { SlateIconCircle(icon) }
+    return wrapped
+}
+
 @Composable
 internal fun SlateSettingItem(
     title: String,
