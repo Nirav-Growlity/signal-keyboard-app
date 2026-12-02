@@ -52,6 +52,9 @@ jobs:
       - name: Fetch FUTO version tags (for the version name)
         run: git fetch --no-recurse-submodules https://github.com/futo-org/android-keyboard.git 'refs/tags/*:refs/tags/*'
 
+      - name: Settings guard (an update must not lose the user's saved settings)
+        run: python3 .github/scripts/settings_guard.py
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

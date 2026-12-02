@@ -35,6 +35,19 @@ functionality are kept unchanged.
   Gboard-style key preview (`KeyPreviewChoreographer.java`, `config-common.xml`)
 - Look: Material You keyboard theme as default (`theme/presets/SignalMaterial.kt`, `ThemeOptions.kt`, ...)
 
+## Rule: updates never reset the user's settings
+Every update installs over the old app and keeps its data: settings, theme, the apps allowed to use AI,
+the imported model and dictionary, the personal dictionary and clipboard. When adding a feature:
+- a new or changed default only applies while the setting is still unset; read it with a default
+  (for example `Settings.DEFAULT_AUTO_CAP`), never write it on startup;
+- never rename or remove a settings key, clear data, or change the package name or signing key;
+- a one-time migration that writes a setting needs the user's explicit OK and a "done" flag so it runs
+  only once (the only one so far: the switch to the Material You theme, `migrateToSignalMaterialThemeOnce`).
+
+The release workflow enforces part of this: `.github/scripts/settings_guard.py` fails the build if a
+settings key that existed in the last release is gone, and lists new code that writes settings. A key
+that really must go is listed in `.github/settings-guard-allow.txt` with the reason.
+
 ## Build and release
 Builds run on GitHub Actions (`.github/workflows/signal-release.yml`), not locally:
 - every push to `signal-keyboard` builds a signed APK and publishes it as a **pre-release** `build-<n>`
