@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.dp
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.ExtraColors
 import org.futo.inputmethod.latin.uix.KeyboardColorScheme
-import org.futo.inputmethod.latin.uix.getSettingBlocking
-import org.futo.inputmethod.latin.uix.setSettingBlocking
+import androidx.datastore.preferences.core.edit
+import org.futo.inputmethod.latin.uix.dataStore
 import org.futo.inputmethod.latin.uix.theme.AdvancedThemeOptions
 import org.futo.inputmethod.latin.uix.theme.ThemeOption
 
@@ -194,9 +194,24 @@ val SignalMaterialTheme = ThemeOption(
 // setting the update writes; any new forced switch needs a new flag key (and the owner's OK).
 private val SignalThemeMigrated = androidx.datastore.preferences.core.booleanPreferencesKey("signalGboardThemeApplied")
 
-fun migrateToSignalMaterialThemeOnce(context: Context) {
+// Call it from a coroutine, never with a blocking wrapper on the main thread: build 43639 did
+// setSettingBlocking() in SettingsActivity.onCreate, which deadlocked and left the app on the FUTO logo.
+// Runs as one DataStore edit, so the keyboard and the settings screen can both call it at once; their
+// THEME_KEY flows then pick up the new theme by themselves.
+suspend fun migrateToSignalMaterialThemeOnce(context: Context) {
     if (org.futo.inputmethod.latin.BuildConfig.FLAVOR != "signal") return
-    if (context.getSettingBlocking(SignalThemeMigrated, false)) return
-    context.setSettingBlocking(org.futo.inputmethod.latin.uix.THEME_KEY.key, SignalMaterialTheme.key)
-    context.setSettingBlocking(SignalThemeMigrated, true)
+    try {
+        val userManager = context.getSystemService(Context.USER_SERVICE) as android.os.UserManager
+        if (!userManager.isUserUnlocked) return // direct boot: try again after unlock
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            context.dataStore.edit { prefs ->
+                if (prefs[SignalThemeMigrated] != true) {
+                    prefs[org.futo.inputmethod.latin.uix.THEME_KEY.key] = SignalMaterialTheme.key
+                    prefs[SignalThemeMigrated] = true
+                }
+            }
+        }
+    } catch (e: Exception) {
+        android.util.Log.w("SignalMaterial", "Theme switch failed, keeping the current theme", e)
+    }
 }

@@ -399,7 +399,7 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
         Subtypes.addDefaultSubtypesIfNecessary(this)
 
         // Signal Keyboard: move existing installs to the Gboard-style theme once
-        org.futo.inputmethod.latin.uix.theme.presets.migrateToSignalMaterialThemeOnce(this)
+        launchJob { org.futo.inputmethod.latin.uix.theme.presets.migrateToSignalMaterialThemeOnce(this@LatinIME) }
         getSettingBlocking(THEME_KEY).let {
             val themeOption = getThemeOption(this, it).orDefault(this@LatinIME)
 
