@@ -201,6 +201,10 @@ android {
         versionName getVersionName()
         versionCode getVersionCode()
 
+        // Signal Keyboard: built-in Klipy key for the GIF panel, from the KLIPY_API_KEY GitHub secret (empty in
+        // local builds). Sanitized so the value can't break the generated BuildConfig string.
+        buildConfigField "String", "KLIPY_DEFAULT_KEY", "\"${(System.getenv('KLIPY_API_KEY') ?: '').replaceAll('[^A-Za-z0-9_-]', '')}\""
+
         applicationId 'org.futo.inputmethod.latin'
         testApplicationId 'org.futo.inputmethod.latin.tests'
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"

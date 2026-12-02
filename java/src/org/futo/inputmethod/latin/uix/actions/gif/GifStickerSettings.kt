@@ -62,6 +62,13 @@ object GifStickerSettings {
 
     val ContentFilterOptions = listOf("off", "low", "medium", "high")
 
+    /** Built into release builds from the KLIPY_API_KEY GitHub secret (see build.gradle); empty otherwise. */
+    val hasBuiltInKey: Boolean get() = org.futo.inputmethod.latin.BuildConfig.KLIPY_DEFAULT_KEY.isNotEmpty()
+
+    /** The user's own key if they pasted one, otherwise the built-in key. */
+    fun effectiveKey(userKey: String): String =
+        userKey.trim().ifEmpty { org.futo.inputmethod.latin.BuildConfig.KLIPY_DEFAULT_KEY }
+
     suspend fun customerId(context: Context): String {
         val existing = context.dataStore.data.first()[KlipyCustomerId.key]
         if (!existing.isNullOrEmpty()) return existing
@@ -90,12 +97,17 @@ fun GifStickerSettingsScreen(navController: NavHostController) {
     ScrollableList {
         ScreenTitle("GIFs & stickers", showBack = true, navController)
         Tip(
-            "GIFs and stickers come from KLIPY and need your own free API key. Emoji Kitchen works without one. " +
-                "The panel only goes online while it is open. Open it from the GIF button in the keyboard's tool row."
+            if (GifStickerSettings.hasBuiltInKey)
+                "GIFs and stickers come from KLIPY and work out of the box with the app's built-in key. " +
+                    "You can paste your own free key below to use that instead. " +
+                    "The panel only goes online while it is open. Open it from the GIF button in the keyboard's tool row."
+            else
+                "GIFs and stickers come from KLIPY and need your own free API key. Emoji Kitchen works without one. " +
+                    "The panel only goes online while it is open. Open it from the GIF button in the keyboard's tool row."
         )
 
         Text(
-            "Klipy API key",
+            if (GifStickerSettings.hasBuiltInKey) "Your own Klipy API key (optional)" else "Klipy API key",
             style = MaterialTheme.typography.titleSmall,
             modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)
         )
@@ -106,7 +118,9 @@ fun GifStickerSettingsScreen(navController: NavHostController) {
                 apiKey.setValue(it.trim())
             },
             singleLine = true,
-            placeholder = { Text("Paste your key here") },
+            placeholder = {
+                Text(if (GifStickerSettings.hasBuiltInKey) "Leave empty to use the built-in key" else "Paste your key here")
+            },
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
             modifier = Modifier
                 .fillMaxWidth()

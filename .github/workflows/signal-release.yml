@@ -99,6 +99,7 @@ jobs:
           VERSION_CODE: ${{ steps.version.outputs.code }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           BRANCH_NAME: signal-keyboard
+          KLIPY_API_KEY: ${{ secrets.KLIPY_API_KEY }}   # built-in GIF key (repo secret)
         run: ./gradlew assembleSignalRelease --no-daemon -s
 
       - name: Check signature (must match the key the app was first installed with)

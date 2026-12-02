@@ -262,7 +262,7 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
 
     @Composable
     override fun WindowTitleBar(rowScope: RowScope) {
-        val apiKey = useDataStoreValue(GifStickerSettings.KlipyApiKey).trim()
+        val apiKey = GifStickerSettings.effectiveKey(useDataStoreValue(GifStickerSettings.KlipyApiKey))
         with(rowScope) {
             if (searching.value && tab.value != PanelTab.Kitchen) {
                 ActionHeaderSearch(
@@ -289,7 +289,7 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
 
     @Composable
     override fun WindowContents(keyboardShown: Boolean) {
-        val apiKey = useDataStoreValue(GifStickerSettings.KlipyApiKey).trim()
+        val apiKey = GifStickerSettings.effectiveKey(useDataStoreValue(GifStickerSettings.KlipyApiKey))
         val unlocked = context.isDirectBootUnlocked
         val acceptsImages = remember {
             GifMedia.acceptedMimes(manager, GifMedia.ImageMimes).isNotEmpty()
