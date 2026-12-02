@@ -15,7 +15,8 @@ name: Signal Keyboard release
 on:
   push:
     branches: [signal-keyboard]
-    paths-ignore: ["**.md", ".github/ISSUE_TEMPLATE/**", "tools/signal-dict/**"]
+    paths-ignore: ["**.md", ".github/ISSUE_TEMPLATE/**", ".github/scripts/**",
+                   ".github/workflows/futo-updates.yml", "tools/signal-dict/**"]
   workflow_dispatch:
     inputs:
       notes:

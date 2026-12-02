@@ -1,0 +1,71 @@
+# Signal Keyboard: weekly check for changes in FUTO Keyboard (upstream) that this fork hasn't pulled in.
+# Keeps one open issue labelled "futo-update" with the list (important fixes first, conflicts expected or
+# not) and mentions the repo owner when something new arrives, so GitHub sends a notification / email.
+# The issue closes itself once the fork is up to date.
+name: FUTO update check
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays 04:17 UTC (09:47 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: signal-keyboard
+
+      - name: Fetch FUTO upstream
+        run: |
+          git remote add upstream https://github.com/futo-org/android-keyboard.git
+          git fetch --no-recurse-submodules upstream master 'refs/tags/*:refs/tags/*'
+
+      - name: Compare
+        id: cmp
+        run: python3 .github/scripts/futo_updates.py "$RUNNER_TEMP/body.md" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Update the reminder issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          NEW: ${{ steps.cmp.outputs.new_commits }}
+          IMPORTANT: ${{ steps.cmp.outputs.important }}
+          TAGS: ${{ steps.cmp.outputs.new_tags }}
+          SHA: ${{ steps.cmp.outputs.upstream_sha }}
+          CONFLICTS: ${{ steps.cmp.outputs.conflicts }}
+        run: |
+          gh label create futo-update --repo "$REPO" --color 1d76db \
+            --description "FUTO upstream changes to pull in" 2>/dev/null || true
+          ISSUE=$(gh issue list --repo "$REPO" --label futo-update --state open --json number --jq '.[0].number // empty')
+
+          if [ "$NEW" = "0" ]; then
+            echo "Fork is up to date with FUTO."
+            if [ -n "$ISSUE" ]; then
+              gh issue close "$ISSUE" --repo "$REPO" --comment "Up to date with FUTO now. Closing."
+            fi
+            exit 0
+          fi
+
+          TITLE="FUTO update: $NEW new commit(s), $IMPORTANT likely important"
+          [ "$TAGS" != "0" ] && TITLE="$TITLE, new version"
+          [ "$CONFLICTS" = "yes" ] && TITLE="$TITLE (conflicts expected)"
+          SUMMARY="@$OWNER FUTO shipped changes: $NEW new commit(s), $IMPORTANT likely important. Conflicts expected: $CONFLICTS. Details in the issue description."
+
+          if [ -z "$ISSUE" ]; then
+            gh issue create --repo "$REPO" --label futo-update --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            ISSUE=$(gh issue list --repo "$REPO" --label futo-update --state open --json number --jq '.[0].number')
+            gh issue comment "$ISSUE" --repo "$REPO" --body "$SUMMARY"
+          elif gh issue view "$ISSUE" --repo "$REPO" --json body --jq .body | grep -q "upstream_sha:$SHA"; then
+            echo "Nothing new since the last reminder (#$ISSUE)."
+          else
+            gh issue edit "$ISSUE" --repo "$REPO" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md"
+            gh issue comment "$ISSUE" --repo "$REPO" --body "$SUMMARY"
+          fi
