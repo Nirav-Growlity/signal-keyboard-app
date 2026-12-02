@@ -32,7 +32,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import okio.buffer
 import okio.sink
@@ -90,10 +89,8 @@ private object DefaultDataStore : DataStore<Preferences> {
 }
 
 // Set and used after first unlock (direct boot)
+@Volatile
 private var unlockedDataStore: DataStore<Preferences>? = null
-
-// To prevent two threads trying to create a datastore at once
-private val dataStoreCreationMutex = Mutex()
 
 fun Context.getPreferencesDataStoreFile(): File =
     applicationContext.preferencesDataStoreFile("settings")
@@ -144,25 +141,29 @@ suspend fun retrieveDatastoreBackup(context: Context, file: File = context.getBa
     return prefs
 }
 
-private fun<T> Mutex.withTryLock(block: () -> T): T? {
-    return if (tryLock()) {
-        try {
-            block()
-        } finally {
-            unlock()
-        }
-    } else {
-        null
-    }
+
+// Signal Keyboard: DataStore runs an edit's transform on the *caller's* dispatcher, one edit at a time.
+// An edit started on the main thread (e.g. the update-check bookkeeping in SettingsActivity.onCreate, or
+// LAST_VERSION after every update) therefore waits for the main thread, and a runBlocking write on the main
+// thread queued behind it waits forever: the keyboard and the settings app froze on the FUTO logo. Running
+// every edit on Dispatchers.IO means no write ever needs the main thread.
+private class OffMainThreadDataStore(private val inner: DataStore<Preferences>) : DataStore<Preferences> {
+    override val data: Flow<Preferences> get() = inner.data
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+        withContext(Dispatchers.IO) { inner.updateData(transform) }
 }
+
+// Signal Keyboard: creation waits for the lock instead of skipping it. With writes on background threads, a
+// write racing the first creation would otherwise get DefaultDataStore, which drops everything but the subtype.
+private val dataStoreCreationLock = Any()
 
 fun forceUnlockDatastore(context: Context): DataStore<Preferences>? {
     val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     if(!userManager.isUserUnlocked) return null // still in direct boot
 
-    return unlockedDataStore ?: dataStoreCreationMutex.withTryLock {
+    return unlockedDataStore ?: synchronized(dataStoreCreationLock) {
         unlockedDataStore ?: run {
-            val newDataStore = PreferenceDataStoreFactory.create(
+            val newDataStore = OffMainThreadDataStore(PreferenceDataStoreFactory.create(
                 corruptionHandler = ReplaceFileCorruptionHandler {
                     Log.e(
                         "SettingsBackup",
@@ -182,7 +183,7 @@ fun forceUnlockDatastore(context: Context): DataStore<Preferences>? {
                 scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
             ) {
                 context.getPreferencesDataStoreFile()
-            }
+            })
 
             writeDatastoreBackup(context, newDataStore)
             unlockedDataStore = newDataStore
