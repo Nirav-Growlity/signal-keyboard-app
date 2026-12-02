@@ -48,7 +48,7 @@ $env:PYTHONUTF8 = "1"   # FUTO's build scripts read UTF-8 files; Windows Python 
 
 # Build number = number of commits on this branch; it only grows, so updates always count as newer.
 if ($VersionCode -le 0) { $VersionCode = [int](git rev-list --count HEAD) }
-$base = (git describe --tags --abbrev=0).Trim()
+$base = (git describe --tags --abbrev=0 --exclude "build-*").Trim()
 $env:VERSION_CODE = "$VersionCode"
 $env:VERSION_NAME = "$base-sk$VersionCode"
 Write-Host "Building $env:VERSION_NAME (build $VersionCode)"

@@ -66,7 +66,7 @@ jobs:
         id: version
         run: |
           CODE=$(git rev-list --count HEAD)
-          BASE=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0")
+          BASE=$(git describe --tags --abbrev=0 --exclude "build-*" 2>/dev/null || echo "v0")
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "name=$BASE-sk$CODE" >> "$GITHUB_OUTPUT"
           echo "Building $BASE-sk$CODE (build $CODE)"
@@ -97,7 +97,11 @@ jobs:
       - name: Check signature (must match the key the app was first installed with)
         run: |
           APK=$(ls build/outputs/apk/signal/release/*.apk | head -n1)
-          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify --print-certs "$APK" | grep -i "SHA-256"
+          CERTS=$("$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify --print-certs "$APK")
+          echo "$CERTS" | grep -i "SHA-256"
+          # The release key's certificate (public). A different key could never update the installed app.
+          echo "$CERTS" | grep -qi "SHA-256 digest: e6c82282314e34345c1787ba0e468666b653d8c9b2f4ec4624d7d106" \
+            || { echo "APK is NOT signed with the Signal Keyboard release key"; exit 1; }
           cp "$APK" "signal-keyboard-${{ steps.version.outputs.code }}.apk"
 
       - name: Publish GitHub release
