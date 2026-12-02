@@ -1,0 +1,2 @@
+# Settings keys that may disappear between releases, with the reason (see .github/scripts/settings_guard.py)
+signalMaterialThemeMigrated  # flag of a one-time theme switch that was only in pre-release build-43633 and then dropped
