@@ -690,6 +690,15 @@ fun SlateIconBadge(painter: Painter, style: NavigationItemStyle) {
     }
 }
 
+/** Puts an arbitrary leading icon (e.g. a toggle's) in the same neutral tonal circle as the badges. */
+@Composable
+fun SlateIconCircle(icon: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Box(Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { icon() }
+    }
+}
+
 @Composable
 internal fun SlateSettingItem(
     title: String,

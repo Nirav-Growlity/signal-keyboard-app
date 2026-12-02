@@ -354,6 +354,7 @@ fun SettingToggleRaw(
     onSubmenuNavigate: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
+    val slateIcon: (@Composable () -> Unit)? = if(icon != null && slateActive()) @Composable { SlateIconCircle(icon) } else icon // Slate: tonal circle
     SettingItem(
         title = title,
         subtitle = subtitle,
@@ -362,7 +363,7 @@ fun SettingToggleRaw(
                 setValue(!enabled)
             }
         },
-        icon = icon,
+        icon = slateIcon,
         modifier = Modifier.let {
             if(onSubmenuNavigate == null) {
                 it.clearAndSetSemantics {
