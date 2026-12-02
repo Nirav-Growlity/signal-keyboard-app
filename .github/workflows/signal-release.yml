@@ -27,12 +27,16 @@ on:
         description: "Publish as a pre-release (not offered to the app until promoted)"
         type: boolean
         default: false
+      publish:
+        description: "Create a GitHub release (untick to only build an APK artifact, e.g. from a work branch)"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: signal-release
+  group: signal-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -108,6 +112,7 @@ jobs:
           cp "$APK" "signal-keyboard-${{ steps.version.outputs.code }}.apk"
 
       - name: Publish GitHub release
+        if: github.event_name == 'push' || github.event.inputs.publish != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           CODE: ${{ steps.version.outputs.code }}
