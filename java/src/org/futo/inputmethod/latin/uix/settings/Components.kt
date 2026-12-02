@@ -109,6 +109,8 @@ import kotlin.math.pow
 
 @Composable
 fun ScreenTitle(title: String, showBack: Boolean = false, navController: NavHostController? = LocalNavController.current ?: rememberNavController()) {
+    if(usesGboardSettings()) return SignalScreenTitle(title, showBack, navController) // Signal Keyboard
+
     val rowModifier = if(showBack) {
         Modifier
             .fillMaxWidth()

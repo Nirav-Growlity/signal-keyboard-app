@@ -132,6 +132,10 @@ fun UserSettingsMenu.render(showBack: Boolean = true, showTitle: Boolean = true)
 @Composable
 fun UserSettingsMenuScreen(menu: UserSettingsMenu) {
     ScrollableList {
+        if(usesGboardSettings()) { // Signal Keyboard: segmented card list
+            ScreenTitle(stringResource(menu.title), showBack = true, LocalNavController.current)
+            menu.renderGrouped()
+        } else
         menu.render()
         BottomSpacer()
     }

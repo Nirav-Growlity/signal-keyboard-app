@@ -41,6 +41,9 @@ import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.UserSetting
 import org.futo.inputmethod.latin.uix.settings.UserSettingsMenu
 import org.futo.inputmethod.latin.uix.settings.render
+import org.futo.inputmethod.latin.uix.settings.renderGrouped // Signal Keyboard
+import org.futo.inputmethod.latin.uix.settings.SignalLargeTitle // Signal Keyboard
+import org.futo.inputmethod.latin.uix.settings.usesGboardSettings // Signal Keyboard
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
@@ -196,7 +199,7 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
         ) {
             Spacer(modifier = Modifier.height(24.dp))
             Row(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.english_ime_settings), style = Typography.Heading.Medium, modifier = Modifier
+                Text(stringResource(R.string.english_ime_settings), style = if(usesGboardSettings()) SignalLargeTitle else Typography.Heading.Medium, modifier = Modifier // Signal Keyboard
                     .align(CenterVertically)
                     .weight(1.0f))
 
@@ -214,6 +217,7 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
             ConditionalMigrateUpdateNotice()
             ConditionalUnpaidNoticeWithNav(navController)
 
+            if(usesGboardSettings()) HomeScreenLite.renderGrouped() else // Signal Keyboard: card list
             HomeScreenLite.render(showTitle = false)
 
 

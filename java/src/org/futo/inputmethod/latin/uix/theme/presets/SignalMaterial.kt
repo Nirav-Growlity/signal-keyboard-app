@@ -13,6 +13,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.ExtraColors
 import org.futo.inputmethod.latin.uix.KeyboardColorScheme
@@ -98,10 +100,28 @@ private val baselineDark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF333537),
 )
 
+// Key shape: Gboard uses rounded rectangles (about 6dp) for every key, Enter included.
+private const val KEY_ROUNDNESS = 0.7f // FUTO's 9dp corners * 0.7
+private val KEY_CORNER = 9.dp * KEY_ROUNDNESS
+
+private val gboardOptions = AdvancedThemeOptions(
+    keyRoundness = KEY_ROUNDNESS,
+    actionKeyCornerRadius = KEY_CORNER,
+    textSizeMultiplier = 0.94f,
+    gboardActionBar = true,
+    hideNumberHints = true,
+    gboardSettings = true,
+)
+
 /**
  * Maps a Material 3 scheme onto keyboard roles the way Gboard does:
- * tonal background, bright letter keys, tinted function keys, accent enter key,
+ * tonal background, lighter letter keys, tinted function keys, an accent Enter key,
  * and a suggestion strip that blends into the background.
+ *
+ * Dark (the main target): background tone ~12, letter keys tone ~24, function keys the
+ * secondary container (tone ~30, tinted), Enter in the light accent (primary, tone 80).
+ * Light: background tone ~92, white letter keys, function keys a deeper tinted tone,
+ * Enter in the strong accent (primary, tone 40).
  */
 private fun gboardStyle(scheme: ColorScheme, isLight: Boolean): KeyboardColorScheme {
     val extra = if (isLight) {
@@ -109,22 +129,22 @@ private fun gboardStyle(scheme: ColorScheme, isLight: Boolean): KeyboardColorSch
             keyboardSurface = scheme.surfaceContainerHigh,
             keyboardSurfaceDim = scheme.surfaceContainerHighest,
             keyboardContainer = scheme.surfaceContainerLowest,
-            keyboardContainerVariant = scheme.secondaryContainer,
+            keyboardContainerVariant = lerp(scheme.secondaryContainer, scheme.secondary, 0.14f),
             onKeyboardContainer = scheme.onSurface,
-            keyboardPress = scheme.surfaceContainerHighest,
+            keyboardPress = scheme.surfaceContainerLowest,
             keyboardBackgroundGradient = null,
             primaryTransparent = scheme.primary.copy(alpha = 0.3f),
             onSurfaceTransparent = scheme.onSurface.copy(alpha = 0.1f),
-            keyboardContainerPressed = scheme.onSurface.copy(alpha = 0.14f),
+            keyboardContainerPressed = scheme.onSurface.copy(alpha = 0.12f),
             onKeyboardContainerPressed = Color.Transparent,
             hintColor = scheme.onSurfaceVariant.copy(alpha = 0.8f),
-            advancedThemeOptions = AdvancedThemeOptions(flatActionBarButtons = true)
+            advancedThemeOptions = gboardOptions
         )
     } else {
         ExtraColors(
-            keyboardSurface = scheme.surfaceContainerLow,
-            keyboardSurfaceDim = scheme.surfaceContainerLowest,
-            keyboardContainer = scheme.surfaceContainerHighest,
+            keyboardSurface = scheme.surfaceContainer,
+            keyboardSurfaceDim = scheme.surfaceContainerLow,
+            keyboardContainer = scheme.surfaceBright,
             keyboardContainerVariant = scheme.secondaryContainer,
             onKeyboardContainer = scheme.onSurface,
             keyboardPress = scheme.surfaceVariant,
@@ -134,11 +154,13 @@ private fun gboardStyle(scheme: ColorScheme, isLight: Boolean): KeyboardColorSch
             keyboardContainerPressed = scheme.onSurface.copy(alpha = 0.16f),
             onKeyboardContainerPressed = Color.Transparent,
             hintColor = scheme.onSurfaceVariant.copy(alpha = 0.8f),
-            advancedThemeOptions = AdvancedThemeOptions(flatActionBarButtons = true)
+            advancedThemeOptions = gboardOptions
         )
     }
 
-    return KeyboardColorScheme(scheme, extra)
+    // Settings pages: in light mode a tinted grey page with white cards, like Android settings
+    val base = if (isLight) scheme.copy(background = scheme.surfaceContainer) else scheme
+    return KeyboardColorScheme(base, extra)
 }
 
 private fun Context.isSystemLight(): Boolean =

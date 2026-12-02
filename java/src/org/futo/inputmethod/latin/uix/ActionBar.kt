@@ -568,7 +568,7 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
 @Composable
 fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
     val bgCol = LocalKeyboardScheme.current.keyboardContainer
-        .let { if(LocalKeyboardScheme.current.extended.advancedThemeOptions.flatActionBarButtons) Color.Transparent else it } // Signal Keyboard
+        .let { if(LocalKeyboardScheme.current.usesGboardActionBar) LocalKeyboardScheme.current.keyboardContainerVariant else it } // Signal Keyboard: tonal circle
     val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {
@@ -703,7 +703,7 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
 @Composable
 fun ExpandActionsButton(isActionsOpen: Boolean, onClick: () -> Unit) {
     val bgCol = LocalKeyboardScheme.current.keyboardContainer
-        .let { if(LocalKeyboardScheme.current.extended.advancedThemeOptions.flatActionBarButtons) Color.Transparent else it } // Signal Keyboard
+        .let { if(LocalKeyboardScheme.current.usesGboardActionBar) LocalKeyboardScheme.current.keyboardContainerVariant else it } // Signal Keyboard: tonal circle
     val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {
@@ -802,6 +802,7 @@ fun RowScope.PinnedActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action
 @Composable
 fun ActionSep(isExtra: Boolean = false) {
     if(isExtra && (LocalInspectionMode.current || LocalThemeProvider.current.keyBorders)) return
+    if(LocalKeyboardScheme.current.usesGboardActionBar) return // Signal Keyboard: no divider line, like Gboard
 
     val sepCol = LocalKeyboardScheme.current.keyboardContainer
 
@@ -903,6 +904,8 @@ fun ActionBar(
                             InlineSuggestions(inlineSuggestions)
                         } else if(quickClipState != null) {
                             QuickClipView(quickClipState, onQuickClipDismiss)
+                        } else if (shouldShowGboardToolbar(words)) { // Signal Keyboard: tool row when idle
+                            GboardToolbar(onActionActivated, onActionAltActivated)
                         } else if (words != null) {
                             SuggestionItems(
                                 words,

@@ -34,6 +34,11 @@ functionality are kept unchanged.
 - Typing tweaks: auto-capitalization off by default (`Settings.java`, `SettingsValues.java`, `Typing.kt`),
   Gboard-style key preview (`KeyPreviewChoreographer.java`, `config-common.xml`)
 - Look: Material You keyboard theme as default (`theme/presets/SignalMaterial.kt`, `ThemeOptions.kt`, ...)
+- Gboard look in the Material You theme only (other themes unchanged): rounded-rectangle keys and Enter key,
+  no 1-0 hints unless *Show hints* is on, a tool row in the idle suggestion strip (`SignalToolbar.kt`),
+  and Material 3 settings with a large-title bar and card lists (`settings/SignalSettingsStyle.kt`).
+  Small hooks in `AdvancedThemeOptions.kt`, `BasicThemeProvider.kt`, `AdvancedThemeCustomizer.kt`, `ActionBar.kt`,
+  `Components.kt`, `UserSettings.kt`, `Home.kt`. Settings now follow light/dark changes (`Theme.kt`, `SettingsActivity.kt`).
 
 ## Rule: updates never reset the user's settings
 Every update installs over the old app and keeps its data: settings, theme, the apps allowed to use AI,

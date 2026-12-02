@@ -43,6 +43,13 @@ data class AdvancedThemeOptions(
 
     val centerHints: Boolean = false,
 
-    // Signal Keyboard: draw suggestion-strip buttons as bare icons, without the filled circle
-    val flatActionBarButtons: Boolean = false,
+    // Signal Keyboard: Gboard-style options, only set by the SignalMaterial theme.
+    // gboardActionBar: tonal round buttons, a tool row in the idle suggestion strip, no divider line.
+    // actionKeyCornerRadius: Enter key as a rounded rectangle instead of a pill.
+    // hideNumberHints: no 1-0 hints on letter keys unless "Show hints" is on in Settings.
+    val gboardActionBar: Boolean = false,
+    val actionKeyCornerRadius: Dp? = null,
+    val hideNumberHints: Boolean = false,
+    // gboardSettings: settings app uses a large-title top bar and grouped cards on the home screen.
+    val gboardSettings: Boolean = false,
 )

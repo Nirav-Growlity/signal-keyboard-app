@@ -335,6 +335,16 @@ class SettingsActivity : ComponentActivity(), DynamicThemeProviderOwner {
         return themeProvider!!
     }
 
+    // Signal Keyboard: this activity handles uiMode changes itself, so rebuild the theme when the
+    // system switches between light and dark (status bar icons and keyboard previews follow it)
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        themeOption.value?.let { option ->
+            themeProvider = BasicThemeProvider(context = this, colorScheme = option.obtainColors(this))
+            updateEdgeToEdge()
+        }
+    }
+
     fun updateEdgeToEdge() {
         themeProvider?.let {
             val color = it.colorScheme.background.toArgb()

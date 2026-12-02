@@ -117,6 +117,17 @@ class AdvancedThemeMatcher(
         return popupBackgrounds.find(keyboard, key, 0)?.bitmap
     }
 
+    // Signal Keyboard: Gboard shows no 1-0 hints on letter keys. Only single-digit hints on
+    // alphabet keyboards are hidden, and only while the user's "Show hints" setting is off.
+    // (lazy: this matcher is created before BasicThemeProvider has read the setting)
+    private val hideNumberHints by lazy {
+        theme.hideNumberHints &&
+            (drawableProvider as? org.futo.inputmethod.latin.uix.BasicThemeProvider)?.showKeyHints != true
+    }
+    private fun hideNumberHint(keyboard: Keyboard, key: Key, hint: String?): Boolean =
+        hideNumberHints && hint != null && hint.length == 1 && hint[0] in '0'..'9'
+                && keyboard.mId.isAlphabetKeyboard() && !key.hasHintLabel && !key.hasShiftedLetterHint
+
     val identityRect = Rect(0,0,0,0)
     val identityGap = RectF(1.0f, 1.0f, 1.0f, 1.0f)
 
@@ -162,6 +173,7 @@ class AdvancedThemeMatcher(
 
         var label: String? = key.labelOverride ?: key.label
         var hintLabel: String? = if(hintIcon == null) key.effectiveHintLabel else null
+        if(hideNumberHint(keyboard, key, hintLabel)) hintLabel = null // Signal Keyboard
 
         val textSize = key.selectTextSize(params).toFloat() * scheme.extended.advancedThemeOptions.textSizeMultiplier
         val hintSize = key.selectHintTextSize(drawableProvider, params).toFloat() * scheme.extended.advancedThemeOptions.hintSizeMultiplier

@@ -119,7 +119,10 @@ fun UixThemeAuto(content: @Composable () -> Unit) {
 
     val theme: ThemeOption = getThemeOption(context, themeIdx).orDefault(context)
 
-    val colors = remember(theme.key) { theme.obtainColors(context) }
+    // Signal Keyboard: also re-read colors when light/dark changes. SettingsActivity handles uiMode
+    // changes itself (configChanges), so without this key, themes that follow the system kept the old mode.
+    val uiMode = androidx.compose.ui.platform.LocalConfiguration.current.uiMode
+    val colors = remember(theme.key, uiMode) { theme.obtainColors(context) }
 
     UixThemeWrapper(colorScheme = colors, content)
 }
