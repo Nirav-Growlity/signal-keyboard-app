@@ -568,6 +568,7 @@ fun LazyItemScope.ActionItem(idx: Int, action: Action, onSelect: (Action) -> Uni
 @Composable
 fun ActionItemSmall(action: Action, onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
     val bgCol = LocalKeyboardScheme.current.keyboardContainer
+        .let { if(LocalKeyboardScheme.current.extended.advancedThemeOptions.flatActionBarButtons) Color.Transparent else it } // Signal Keyboard
     val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {
@@ -702,6 +703,7 @@ fun ActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
 @Composable
 fun ExpandActionsButton(isActionsOpen: Boolean, onClick: () -> Unit) {
     val bgCol = LocalKeyboardScheme.current.keyboardContainer
+        .let { if(LocalKeyboardScheme.current.extended.advancedThemeOptions.flatActionBarButtons) Color.Transparent else it } // Signal Keyboard
     val fgCol = LocalKeyboardScheme.current.onKeyboardContainer
 
     val circleRadius = with(LocalDensity.current) {

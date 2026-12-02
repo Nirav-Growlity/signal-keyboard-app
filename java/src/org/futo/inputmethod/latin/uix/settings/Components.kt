@@ -150,11 +150,11 @@ fun Tip(text: String = "This is an example tip") {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp), shape = RoundedCornerShape(4.dp)
+            .padding(16.dp, 8.dp), shape = RoundedCornerShape(16.dp) // Signal Keyboard: softer card (was 8dp pad, 4dp corners)
     ) {
         Text(
             text,
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(16.dp, 12.dp),
             style = Typography.Body.RegularMl,
             color = MaterialTheme.colorScheme.onPrimaryContainer
         )
@@ -167,7 +167,7 @@ fun WarningTip(text: String = "This is an example tip") {
     Surface(
         color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp), shape = RoundedCornerShape(4.dp)
+            .padding(16.dp, 8.dp), shape = RoundedCornerShape(16.dp) // Signal Keyboard: softer card (was 8dp pad, 4dp corners)
     ) {
 
         Text(
@@ -176,7 +176,7 @@ fun WarningTip(text: String = "This is an example tip") {
                 append(' ')
                 append(text)
             },
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(16.dp, 12.dp),
             style = Typography.Body.RegularMl,
             color = MaterialTheme.colorScheme.onErrorContainer,
             inlineContent = mapOf(
@@ -307,8 +307,8 @@ fun SettingItem(
 
         if(onSubmenuNavigate != null) {
             VerticalDivider(
-                Modifier.height(64.dp),
-                color = MaterialTheme.colorScheme.outline
+                Modifier.height(40.dp), // Signal Keyboard: shorter, quieter divider (was 64dp, outline)
+                color = MaterialTheme.colorScheme.outlineVariant
             )
         } else {
             Spacer(Modifier.width(4.dp))

@@ -14,19 +14,20 @@ data object Typography {
             lineHeight = 30.sp
         )
 
+        // Signal Keyboard: screen titles use a larger, regular-weight Material 3 headline (was Medium 20/20)
         val Medium = TextStyle(
             fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Medium,
-            fontSize = 20.sp,
-            //lineHeight = 13.6.sp
-            lineHeight = 20.sp,
+            fontWeight = FontWeight.Normal,
+            fontSize = 24.sp,
+            lineHeight = 32.sp,
         )
 
+        // Signal Keyboard: setting row titles at 18/24, closer to Android settings (was 20/30)
         val RegularMl = TextStyle(
             fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Normal,
-            fontSize = 20.sp,
-            lineHeight = 30.sp
+            fontSize = 18.sp,
+            lineHeight = 24.sp
         )
 
         val Regular = TextStyle(

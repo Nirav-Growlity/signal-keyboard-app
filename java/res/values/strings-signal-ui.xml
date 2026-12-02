@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Signal Keyboard: UI restyle strings (personal modification of FUTO Keyboard) -->
+<resources>
+    <string name="signal_theme_material" translatable="false">Material You</string>
+</resources>

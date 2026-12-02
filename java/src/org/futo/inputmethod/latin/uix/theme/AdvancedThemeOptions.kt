@@ -42,4 +42,7 @@ data class AdvancedThemeOptions(
     val hintWeight: Float? = null,
 
     val centerHints: Boolean = false,
+
+    // Signal Keyboard: draw suggestion-strip buttons as bare icons, without the filled circle
+    val flatActionBarButtons: Boolean = false,
 )
