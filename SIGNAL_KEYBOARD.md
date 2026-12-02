@@ -28,7 +28,8 @@ functionality are kept unchanged.
 - `java/res/values/strings-signal-keyboard.xml` (new), `java/AndroidManifest.xml` (`<queries>` for the app list)
 - `java/src/org/futo/inputmethod/latin/uix/settings/pages/SelfUpdate.kt` (new): GitHub release check + install
 - `java/src/org/futo/inputmethod/updates/Update.kt`: "Check for updates" opens the in-app updater in the `signal` flavor
-- `java/signal/AndroidManifest.xml` (new): updater permissions, install receiver, FileProvider for the APK
+- `java/signal/AndroidManifest.xml` (new): updater permissions, install receiver, FileProvider for the APK, and the "Signal Keyboard" app/keyboard name (labels only)
+- `java/signal/res/values/ic_launcher_background.xml` (new): blue icon background, so it is not mistaken for the official FUTO Keyboard
 - `java/res/xml/signal_update_paths.xml` (new): FileProvider path for downloaded updates
 - `build.gradle`: `signal` flavor (uses the Play Store flavor's `CrashLoggingApplication`, i.e. no crash reporting)
 - `signal-release.ps1` (new), `.github/workflows/signal-release.yml` (new): signed release builds on GitHub Actions

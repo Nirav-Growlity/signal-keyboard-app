@@ -2,4 +2,7 @@
 <!-- Signal Keyboard: UI restyle strings (personal modification of FUTO Keyboard) -->
 <resources>
     <string name="signal_theme_material" translatable="false">Material You</string>
+    <!-- App, keyboard and settings-title name for the signal flavor, so it can't be confused with
+         the official FUTO Keyboard when both are installed. Labels only: no settings keys change. -->
+    <string name="signal_app_name" translatable="false">Signal Keyboard</string>
 </resources>

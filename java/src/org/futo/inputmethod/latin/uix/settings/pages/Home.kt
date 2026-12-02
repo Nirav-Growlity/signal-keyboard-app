@@ -199,7 +199,7 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
         ) {
             Spacer(modifier = Modifier.height(24.dp))
             Row(Modifier.padding(16.dp)) {
-                Text(stringResource(R.string.english_ime_settings), style = if(usesGboardSettings()) SignalLargeTitle else Typography.Heading.Medium, modifier = Modifier // Signal Keyboard
+                Text(stringResource(if (BuildConfig.FLAVOR == "signal") R.string.signal_app_name else R.string.english_ime_settings), style = if(usesGboardSettings()) SignalLargeTitle else Typography.Heading.Medium, modifier = Modifier // Signal Keyboard
                     .align(CenterVertically)
                     .weight(1.0f))
 
