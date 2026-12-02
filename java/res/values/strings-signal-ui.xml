@@ -11,10 +11,10 @@
     <string name="slate_about_subtitle" translatable="false">Version, license and credits</string>
     <string name="slate_about_version" translatable="false">Version</string>
     <string name="slate_about_modified_notice" translatable="false">Slate is a modified version of FUTO Keyboard by FUTO Holdings, Inc.</string>
-    <string name="slate_about_modified_notice_2" translatable="false">It is distributed under the FUTO Source First License 1.1 and is not affiliated with or endorsed by FUTO. FUTO\'s copyright notices, credits and payment option are kept unchanged.</string>
+    <string name="slate_about_modified_notice_2" translatable="false">It is distributed under the FUTO Source First License 1.1-kb and is not affiliated with or endorsed by FUTO. FUTO\'s copyright notices, credits and payment option are kept unchanged.</string>
     <string name="slate_about_credits" translatable="false">Credits &amp; licenses</string>
     <string name="slate_about_credits_subtitle" translatable="false">FUTO Keyboard contributors and third-party code</string>
-    <string name="slate_about_license" translatable="false">FUTO Source First License 1.1</string>
+    <string name="slate_about_license" translatable="false">FUTO Source First License 1.1-kb</string>
     <string name="slate_about_license_subtitle" translatable="false">The license this app is distributed under</string>
     <string name="slate_about_source" translatable="false">Original FUTO Keyboard</string>
     <string name="slate_about_source_subtitle" translatable="false">Source code by FUTO Holdings, Inc.</string>

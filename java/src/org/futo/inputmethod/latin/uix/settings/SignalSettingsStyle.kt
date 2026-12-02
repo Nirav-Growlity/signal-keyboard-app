@@ -371,7 +371,7 @@ private val SlateBarHeight = 64.dp
 
 @Stable
 class SlateHeaderState {
-    internal var owner: Any? = null
+    internal var owner by mutableStateOf<Any?>(null) // state, so a page header that was waiting takes over when the old one leaves
     var active by mutableStateOf(false)
     var title by mutableStateOf("")
     var showBack by mutableStateOf(false)

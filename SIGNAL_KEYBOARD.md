@@ -2,7 +2,7 @@
 
 **Notice:** Slate is a modified version of [FUTO Keyboard](https://github.com/futo-org/android-keyboard)
 by FUTO Holdings, Inc., made for personal, non-commercial use under the
-[FUTO Source First License 1.1](LICENSE.md). It is not affiliated with or endorsed by FUTO. All FUTO
+[FUTO Source First License 1.1-kb](LICENSE.md). It is not affiliated with or endorsed by FUTO. All FUTO
 licensing, copyright notices, credits and payment functionality are kept.
 
 ## Name, icon and license notice (redesign part 1, 2026-12-02)
