@@ -29,25 +29,40 @@ functionality are kept unchanged.
 - `java/src/org/futo/inputmethod/updates/Update.kt`: "Check for updates" opens the in-app updater in the `signal` flavor
 - `java/signal/AndroidManifest.xml` (new): updater permissions + install receiver
 - `build.gradle`: `signal` flavor (uses the Play Store flavor's `CrashLoggingApplication`, i.e. no crash reporting)
-- `signal-release.ps1` (new): build a signed release APK and publish it as a GitHub release
+- `signal-release.ps1` (new), `.github/workflows/signal-release.yml` (new): signed release builds on GitHub Actions
+- `tools/signal-dict/` (new): builds custom `.dict` dictionaries
+- Typing tweaks: auto-capitalization off by default (`Settings.java`, `SettingsValues.java`, `Typing.kt`),
+  Gboard-style key preview (`KeyPreviewChoreographer.java`, `config-common.xml`)
+- Look: Material You keyboard theme as default (`theme/presets/SignalMaterial.kt`, `ThemeOptions.kt`, ...)
 
 ## Build and release
+Builds run on GitHub Actions (`.github/workflows/signal-release.yml`), not locally:
+- every push to `signal-keyboard` builds a signed APK and publishes it as a **pre-release** `build-<n>`
+  (the app ignores pre-releases), so it can be tested first;
+- `.\signal-release.ps1 -Promote <n>` makes `build-<n>` the update the app offers;
+- `.\signal-release.ps1 -Publish -Notes "What changed"` (or *Run workflow* on GitHub) builds and publishes
+  straight to the app.
+
 Release builds must always be signed with the **same key**, or Android won't install an update over the
-old version. Create `keystore.properties` (git-ignored) next to `build.gradle`:
+old version. The workflow reads it from the repo's Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+`KEY_ALIAS`, `KEY_PASSWORD`. For a local build (`.\signal-release.ps1 -Local`), create `keystore.properties`
+(git-ignored) next to `build.gradle`:
 ```
 storeFile=D:/android/keys/signal-keyboard-release.jks
 storePassword=...
 keyAlias=signalkeyboard
 keyPassword=...
 ```
-Then:
-```
-.\signal-release.ps1                                  # build only -> D:\keyboard-src\releases\
-.\signal-release.ps1 -Publish -Notes "What changed"   # build, push, create GitHub release build-<n>
-```
 The build number is the commit count of the branch, so every new commit gives a higher number. Release tags
 are `build-<number>` with one `.apk` asset; the app compares that number with its own.
-If the repo moves to another account, change `SelfUpdater.REPO` in `SelfUpdate.kt` and `-Repo` in the script.
+If the repo moves to another account, change `SelfUpdater.REPO` in `SelfUpdate.kt` and `-Repo` in the script,
+and add the four secrets to the new repo.
+
+## Personal dictionary
+`tools/signal-dict` builds a binary main dictionary (`.dict`) from FUTO word lists plus extra words, using
+FUTO's own encoder (`.\tools\signal-dict\build.ps1 -Run <out.dict> en "<description>" <lists...>`).
+Import the result on the phone by opening the file with the keyboard and choosing the language. Word lists
+made from private messages stay out of this repo.
 
 ## Staying up to date with FUTO
 ```

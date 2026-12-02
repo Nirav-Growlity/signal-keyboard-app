@@ -156,6 +156,9 @@ val dismissedMigrateUpdateNotice = SettingsKey(
 @Composable
 @Preview
 fun ConditionalMigrateUpdateNotice() {
+    // Signal Keyboard: updates come from this fork's GitHub releases ("Check for updates manually"),
+    // so FUTO's notice pointing to F-Droid / keyboard.futo.tech doesn't apply
+    if(BuildConfig.FLAVOR == "signal") return
     val context = LocalContext.current
     val value = useDataStore(dismissedMigrateUpdateNotice, blocking = true)
     if(!value.value) {

@@ -1,0 +1,124 @@
+# Signal Keyboard: builds the signed release APK on GitHub and publishes it as release
+# "build-<n>", which the app's "Check for updates manually" screen installs.
+#
+# - Push to signal-keyboard  -> builds and publishes a PRE-release (the app ignores those),
+#                               so it can be tested first. Make it live with:
+#                                 gh release edit build-<n> --prerelease=false --latest
+# - Run workflow (manually)  -> builds and publishes straight away as the latest release
+#                               (or as a pre-release if "test_first" is ticked).
+#
+# Secrets (repo Settings -> Secrets and variables -> Actions):
+#   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+# Always the same key, or Android refuses to install the update over the old app.
+name: Signal Keyboard release
+
+on:
+  push:
+    branches: [signal-keyboard]
+    paths-ignore: ["**.md", ".github/ISSUE_TEMPLATE/**", "tools/signal-dict/**"]
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: "What changed (shown in the app's update screen)"
+        required: false
+        default: ""
+      test_first:
+        description: "Publish as a pre-release (not offered to the app until promoted)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: signal-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # build number = commit count
+          submodules: recursive
+          lfs: true
+
+      - name: Fetch Git LFS files in submodules
+        run: git submodule foreach --recursive 'git lfs pull || true'
+
+      - name: Fetch FUTO version tags (for the version name)
+        run: git fetch --no-recurse-submodules https://github.com/futo-org/android-keyboard.git 'refs/tags/*:refs/tags/*'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" > /dev/null
+
+      - name: Version
+        id: version
+        run: |
+          CODE=$(git rev-list --count HEAD)
+          BASE=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0")
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$BASE-sk$CODE" >> "$GITHUB_OUTPUT"
+          echo "Building $BASE-sk$CODE (build $CODE)"
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "KEYSTORE_BASE64 secret missing"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          BRANCH_NAME: signal-keyboard
+        run: ./gradlew assembleSignalRelease --no-daemon -s
+
+      - name: Check signature (must match the key the app was first installed with)
+        run: |
+          APK=$(ls build/outputs/apk/signal/release/*.apk | head -n1)
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n1)/apksigner verify --print-certs "$APK" | grep -i "SHA-256"
+          cp "$APK" "signal-keyboard-${{ steps.version.outputs.code }}.apk"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.version.outputs.code }}
+          NAME: ${{ steps.version.outputs.name }}
+          NOTES: ${{ github.event.inputs.notes }}
+          TEST_FIRST: ${{ github.event_name == 'push' || github.event.inputs.test_first == 'true' }}
+        run: |
+          if [ -z "$NOTES" ]; then NOTES="$(git log -1 --pretty=%B | head -n 20)"; fi
+          FLAGS="--latest"
+          if [ "$TEST_FIRST" = "true" ]; then FLAGS="--prerelease"; fi
+          gh release create "build-$CODE" "signal-keyboard-$CODE.apk" \
+            --target "$GITHUB_SHA" --title "Signal Keyboard $NAME" --notes "$NOTES" $FLAGS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signal-keyboard-${{ steps.version.outputs.code }}
+          path: signal-keyboard-*.apk
+          retention-days: 14
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
