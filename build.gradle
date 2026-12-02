@@ -375,7 +375,7 @@ android {
             // CrashLoggingApplication without crash reporting (same as the Play Store build)
             java.srcDirs = ['common/src', 'java/src', 'java/playstore/java']
             manifest.srcFile 'java/signal/AndroidManifest.xml'
-            res.srcDirs += ['java/signal/res'] // blue launcher icon background
+            res.srcDirs += ['java/signal/res'] // Slate: launcher icon, Slate Sans font, name overrides
             assets.srcDirs += ['java/signal/assets'] // Emoji Kitchen data for the GIF & sticker panel
         }
 

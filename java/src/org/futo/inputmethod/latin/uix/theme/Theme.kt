@@ -124,5 +124,7 @@ fun UixThemeAuto(content: @Composable () -> Unit) {
     val uiMode = androidx.compose.ui.platform.LocalConfiguration.current.uiMode
     val colors = remember(theme.key, uiMode) { theme.obtainColors(context) }
 
-    UixThemeWrapper(colorScheme = colors, content)
+    UixThemeWrapper(colorScheme = colors) {
+        org.futo.inputmethod.latin.uix.settings.SlateSettingsTheme(content) // Slate: settings typography, shapes, page color
+    }
 }

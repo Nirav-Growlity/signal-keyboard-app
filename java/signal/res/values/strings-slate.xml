@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slate (signal flavor): visible English names without the FUTO brand. Overrides of upstream strings
+     live here, in the flavor's own res dir, so upstream string files stay untouched for clean merges.
+     Payment and credits strings are deliberately NOT overridden: payments go to FUTO, and the FUTO
+     Source First License requires keeping them (see the About page and SIGNAL_KEYBOARD.md). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation,ExtraTranslation">
+    <string name="english_ime_name">Slate</string>
+    <string name="spell_checker_service_name">Slate Spell Checker</string>
+    <string name="english_ime_settings">Slate Settings</string>
+    <string name="android_spell_checker_settings">Slate Spell Checker Settings</string>
+
+    <string name="setup_welcome_text">Welcome to Slate!\n\nTo get started, enable Slate as an input method.</string>
+    <string name="setup_active_input_method">Please select Slate as your active input method.</string>
+    <string name="crashed_text_email">Slate has crashed!</string>
+    <string name="crashed_text">Slate has crashed!</string>
+    <string name="resource_importer_warning_cfg_backup_newer_version">This configuration backup was created by a newer version of Slate, and it might not import properly. Try updating Slate first.</string>
+    <string name="theme_settings_warning_newer_version">This theme may require a newer version of Slate than the one you have. If you\'re a theme developer, check the error log below.</string>
+    <string name="theme_vi">VI Theme</string>
+</resources>

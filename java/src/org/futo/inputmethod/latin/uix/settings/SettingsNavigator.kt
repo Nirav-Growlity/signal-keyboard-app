@@ -4,6 +4,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -128,14 +129,17 @@ fun SettingsNavigator(
     navController: NavHostController = rememberNavController()
 ) {
     val nav = navController
-    CompositionLocalProvider(LocalNavController provides navController) {
+    // Slate: Material shared-axis X motion (also drives the predictive back animation)
+    val slate = usesGboardSettings()
+    val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
+    CompositionLocalProvider(LocalNavController provides navController, LocalSlateSettings provides true) {
         NavHost(
             navController = navController,
             startDestination = "home",
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
+            enterTransition = { if(slate) slateEnter(shift, forward = true) else EnterTransition.None },
+            exitTransition = { if(slate) slateExit(shift, forward = true) else ExitTransition.None },
+            popEnterTransition = { if(slate) slateEnter(shift, forward = false) else EnterTransition.None },
+            popExitTransition = { if(slate) slateExit(shift, forward = false) else ExitTransition.None }
         ) {
             with(NavGraphBuilderWrapper(this)) {
                 composable<Route.AddLayout> { SelectLayoutsScreen(nav, it.lang.toLocale()) }
@@ -183,6 +187,7 @@ fun SettingsNavigator(
             composable("blacklist") { BlacklistScreen(navController) }
             composable("aiApps") { org.futo.inputmethod.latin.uix.settings.pages.AiAppsScreen(navController) }
             composable(org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.NAV_PATH) { org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettingsScreen(navController) }
+            composable(org.futo.inputmethod.latin.uix.settings.pages.ABOUT_NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.AboutScreen(navController) } // Slate
             composable(org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateScreen(navController) }
             composable("payment") { PaymentScreen(navController) { navController.navigateUp() } }
             composable("paid") { PaymentThankYouScreen { navController.navigateUp() } }

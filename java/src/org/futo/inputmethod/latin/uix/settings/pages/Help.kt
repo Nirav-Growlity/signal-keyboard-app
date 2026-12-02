@@ -33,6 +33,7 @@ internal fun Context.copyToClipboard(text: CharSequence, label: String = "Copied
 val HelpMenu = UserSettingsMenu(
     title = R.string.help_menu_title,
     navPath = "help", registerNavPath = true,
+    visibilityCheck = { BuildConfig.FLAVOR != "signal" }, // Slate: FUTO help/community links hidden (also from search)
     settings = listOf(
         UserSetting(
             name = R.string.help_menu_version_name

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slate launcher icon: three stacked slate keycaps, the top one coral. Inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF46546A" android:pathData="M37,58 h34 a7,7 0 0,1 7,7 v2 a7,7 0 0,1 -7,7 h-34 a7,7 0 0,1 -7,-7 v-2 a7,7 0 0,1 7,-7 z" />
+    <path android:fillColor="#FF5F6E85" android:pathData="M37,54 h34 a7,7 0 0,1 7,7 v2 a7,7 0 0,1 -7,7 h-34 a7,7 0 0,1 -7,-7 v-2 a7,7 0 0,1 7,-7 z" />
+    <path android:fillColor="#FF46546A" android:pathData="M39,44 h30 a7,7 0 0,1 7,7 v1 a7,7 0 0,1 -7,7 h-30 a7,7 0 0,1 -7,-7 v-1 a7,7 0 0,1 7,-7 z" />
+    <path android:fillColor="#FF6F7F97" android:pathData="M39,40 h30 a7,7 0 0,1 7,7 v1 a7,7 0 0,1 -7,7 h-30 a7,7 0 0,1 -7,-7 v-1 a7,7 0 0,1 7,-7 z" />
+    <path android:fillColor="#FFC2410C" android:pathData="M42,30 h24 a7,7 0 0,1 7,7 v0 a7,7 0 0,1 -7,7 h-24 a7,7 0 0,1 -7,-7 v-0 a7,7 0 0,1 7,-7 z" />
+    <path android:fillColor="#FFFB7A4B" android:pathData="M42,26 h24 a7,7 0 0,1 7,7 v0 a7,7 0 0,1 -7,7 h-24 a7,7 0 0,1 -7,-7 v-0 a7,7 0 0,1 7,-7 z" />
+</vector>
