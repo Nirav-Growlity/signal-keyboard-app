@@ -875,7 +875,7 @@ val TypingSettingsMenu = UserSettingsMenu(
             title = R.string.auto_cap,
             subtitle = R.string.auto_cap_summary,
             key = Settings.PREF_AUTO_CAP,
-            default = {true},
+            default = {Settings.DEFAULT_AUTO_CAP},
             icon = {
                 Text("Aa", style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.75f))
             }

@@ -105,6 +105,9 @@ public final class KeyPreviewChoreographer {
         showKeyPreview(key, keyPreviewView, withAnimation);
     }
 
+    // Signal Keyboard: compact Gboard-style key preview instead of FUTO's tall balloon
+    private static final boolean GBOARD_STYLE_PREVIEW = true;
+
     public int getBottomPaddingForKey(final Context context, final Key key) {
         final float density = context.getResources().getDisplayMetrics().density;
         return Math.max(key.getHeight(), (int)(64.0f * density));
@@ -142,19 +145,35 @@ public final class KeyPreviewChoreographer {
         int previewY = key.getY() - previewHeight + mParams.mPreviewOffset
                 + CoordinateUtils.y(originCoords) + key.getHeight();
 
+        int placedWidth = previewWidth;
         if(key.getHasFlick()) {
             previewHeight -= bottomPadding;
             keyPreviewView.setPadding(0, 0, 0, 0);
             keyPreviewView.setGravity(Gravity.CENTER);
             keyPreviewView.setTextSize(TypedValue.COMPLEX_UNIT_PX,
                     Math.min(keyPreviewView.getWidth(), keyPreviewView.getHeight()) * 0.7f);
+        } else if(GBOARD_STYLE_PREVIEW) {
+            // Signal Keyboard: Gboard-style preview. A compact bubble sitting just above the
+            // pressed key (it no longer stretches down over the key itself), slightly wider
+            // than the key, with the letter centred.
+            placedWidth = Math.min(Math.max((int)(keyDrawWidth * 1.15f), (int)(34.0f * density)),
+                    (int)(72.0f * density));
+            previewX = key.getDrawX() - (placedWidth - keyDrawWidth) / 2
+                    + CoordinateUtils.x(originCoords);
+            previewX = Math.max(CoordinateUtils.x(originCoords),
+                    Math.min(previewX, CoordinateUtils.x(originCoords) + keyboardViewWidth - placedWidth));
+            previewHeight = Math.max((int)(key.getHeight() * 0.95f), (int)(44.0f * density));
+            previewY = key.getY() + CoordinateUtils.y(originCoords) - previewHeight
+                    + (int)(6.0f * density);
+            keyPreviewView.setPadding(0, 0, 0, 0);
+            keyPreviewView.setGravity(Gravity.CENTER);
         } else {
             keyPreviewView.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
         }
 
         ViewLayoutUtils.placeViewAt(
-                keyPreviewView, previewX, previewY, previewWidth, previewHeight);
-        keyPreviewView.setPivotX(previewWidth / 2.0f);
+                keyPreviewView, previewX, previewY, placedWidth, previewHeight);
+        keyPreviewView.setPivotX(placedWidth / 2.0f);
         keyPreviewView.setPivotY(previewHeight);
     }
 
