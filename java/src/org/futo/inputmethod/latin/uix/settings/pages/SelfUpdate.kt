@@ -5,12 +5,9 @@ package org.futo.inputmethod.latin.uix.settings.pages
 // has the INTERNET / REQUEST_INSTALL_PACKAGES permissions (java/signal/AndroidManifest.xml),
 // and only this screen uses the network, when it is opened.
 
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.layout.Column
@@ -19,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.core.content.FileProvider
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,8 +37,8 @@ import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.settings.Tip
-import org.futo.inputmethod.updates.InstallReceiver
 import org.json.JSONObject
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -109,25 +108,28 @@ object SelfUpdater {
         )
     }
 
-    /** Streams the APK into a PackageInstaller session; Android then asks to confirm the update. */
-    fun downloadAndInstall(context: Context, release: Release, onProgress: (Float) -> Unit) {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(context.packageName)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
-        val sessionId = installer.createSession(params)
-        val session = installer.openSession(sessionId)
+    private fun updatesDir(context: Context) = File(context.cacheDir, "updates")
+
+    /** Deletes downloaded APKs (they are ~130 MB). */
+    fun clearDownloads(context: Context) {
+        updatesDir(context).listFiles()?.forEach { it.delete() }
+    }
+
+    /** Downloads the release APK into the app's cache and returns the file. */
+    fun download(context: Context, release: Release, onProgress: (Float) -> Unit): File {
+        val dir = updatesDir(context).apply { mkdirs() }
+        clearDownloads(context)
+        val file = File(dir, "signal-keyboard-${release.versionCode}.apk")
+        val partial = File(dir, file.name + ".part")
         try {
             val conn = open(release.apkUrl)
             try {
                 if (conn.responseCode != 200) throw Exception("Download failed: HTTP ${conn.responseCode}")
                 val total = conn.contentLengthLong.takeIf { it > 0 } ?: release.apkSize
+                var done = 0L
                 conn.inputStream.use { input ->
-                    session.openWrite("update.apk", 0, total).use { out ->
+                    partial.outputStream().use { out ->
                         val buffer = ByteArray(64 * 1024)
-                        var done = 0L
                         while (true) {
                             val n = input.read(buffer)
                             if (n < 0) break
@@ -135,24 +137,37 @@ object SelfUpdater {
                             done += n
                             onProgress(done.toFloat() / total)
                         }
-                        session.fsync(out)
                     }
+                }
+                if (release.apkSize > 0 && done != release.apkSize) {
+                    throw Exception("Download incomplete (${done / 1024 / 1024} of ${release.apkSize / 1024 / 1024} MB). Try again.")
                 }
             } finally {
                 conn.disconnect()
             }
-            val intent = Intent(context, InstallReceiver::class.java)
-            val pending = PendingIntent.getBroadcast(
-                context, sessionId, intent,
-                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            session.commit(pending.intentSender)
-            session.close()
+            if (!partial.renameTo(file)) throw Exception("Couldn't save the download")
+            return file
         } catch (e: Throwable) {
-            Log.w(TAG, "Update failed", e)
-            session.abandon()
+            Log.w(TAG, "Download failed", e)
+            partial.delete()
             throw e
         }
+    }
+
+    /**
+     * Opens Android's own installer for the downloaded APK ("Do you want to update this app?"), the same
+     * screen Chrome or a file manager opens. On "Update" Android closes this app, replaces it and keeps
+     * all its data. Android shows any install error itself. This replaced a PackageInstaller session,
+     * whose confirmation screen never appeared on some phones (OnePlus), so the update silently didn't happen.
+     */
+    fun openInstaller(context: Context, apk: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.updates", apk)
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            .putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
+        if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
     }
 }
 
@@ -162,7 +177,7 @@ private sealed interface UpdateState {
     data class UpToDate(val release: SelfUpdater.Release) : UpdateState
     data class Available(val release: SelfUpdater.Release) : UpdateState
     data class Downloading(val release: SelfUpdater.Release, val progress: Float) : UpdateState
-    data class Installing(val release: SelfUpdater.Release) : UpdateState
+    data class ReadyToInstall(val release: SelfUpdater.Release, val apk: File) : UpdateState
 }
 
 @Composable
@@ -176,15 +191,23 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
         state = UpdateState.Checking
         state = try {
             val release = withContext(Dispatchers.IO) { SelfUpdater.fetchLatest() }
-            if (release.isNewer()) UpdateState.Available(release) else UpdateState.UpToDate(release)
+            if (release.isNewer()) {
+                UpdateState.Available(release)
+            } else {
+                withContext(Dispatchers.IO) { SelfUpdater.clearDownloads(context) }
+                UpdateState.UpToDate(release)
+            }
         } catch (e: Throwable) {
             UpdateState.Failed(e.message ?: e.javaClass.simpleName)
         }
     }
 
-    LaunchedEffect(Unit) {
-        InstallReceiver.onReceiveResult.collect { message ->
-            state = UpdateState.Failed("Install: $message")
+    fun openInstaller(release: SelfUpdater.Release, apk: File) {
+        state = try {
+            SelfUpdater.openInstaller(context, apk)
+            UpdateState.ReadyToInstall(release, apk)
+        } catch (e: Throwable) {
+            UpdateState.Failed("Couldn't open Android's installer: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 
@@ -195,15 +218,15 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
         }
         scope.launch {
             state = UpdateState.Downloading(release, 0f)
-            state = try {
-                withContext(Dispatchers.IO) {
-                    SelfUpdater.downloadAndInstall(context, release) { p ->
-                        scope.launch { state = UpdateState.Downloading(release, p) }
+            try {
+                val apk = withContext(Dispatchers.IO) {
+                    SelfUpdater.download(context, release) { p ->
+                        scope.launch { if (state is UpdateState.Downloading) state = UpdateState.Downloading(release, p) }
                     }
                 }
-                UpdateState.Installing(release)
+                openInstaller(release, apk)
             } catch (e: Throwable) {
-                UpdateState.Failed(e.message ?: e.javaClass.simpleName)
+                state = UpdateState.Failed(e.message ?: e.javaClass.simpleName)
             }
         }
     }
@@ -226,6 +249,10 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                     Text("You're up to date. Latest: ${s.release.versionName} (build ${s.release.versionCode})",
                         Modifier.padding(top = 12.dp))
                     Button(onClick = { checkCount++ }, Modifier.padding(top = 8.dp)) { Text("Check again") }
+                    // Repairs a broken install, and lets the install path be tested on an up-to-date phone
+                    TextButton(onClick = { install(s.release) }, Modifier.padding(top = 4.dp)) {
+                        Text("Reinstall this version")
+                    }
                 }
                 is UpdateState.Available -> {
                     Text("New version: ${s.release.versionName} (build ${s.release.versionCode}), " +
@@ -245,9 +272,13 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                     Text("Downloading… ${(s.progress * 100).toInt()}%", Modifier.padding(top = 12.dp))
                     LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
-                is UpdateState.Installing -> {
-                    Text("Installing… Confirm with Update if Android asks. The keyboard restarts on the new version.",
-                        Modifier.padding(top = 12.dp))
+                is UpdateState.ReadyToInstall -> {
+                    Text("Downloaded. Android's installer asks \"Do you want to update this app?\": tap Update. " +
+                        "This app then closes and the new version is installed (that's normal). " +
+                        "If you see an error there, send a screenshot of it.", Modifier.padding(top = 12.dp))
+                    Button(onClick = { openInstaller(s.release, s.apk) }, Modifier.padding(top = 12.dp)) {
+                        Text("Open installer again")
+                    }
                 }
             }
         }

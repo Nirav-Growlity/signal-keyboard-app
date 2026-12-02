@@ -7,5 +7,16 @@
 
     <application>
         <receiver android:name="org.futo.inputmethod.updates.InstallReceiver" android:exported="false" />
+
+        <!-- Hands the downloaded update APK to Android's installer (the same screen Chrome uses) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/signal_update_paths" />
+        </provider>
     </application>
 </manifest>

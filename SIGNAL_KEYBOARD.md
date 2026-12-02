@@ -12,8 +12,9 @@ functionality are kept unchanged.
   Settings → Predictive text → *AI suggestions in these apps*.
 - **Separate app id** (`signal` build flavor, `.signalkeyboard` suffix), so it installs next to the official app.
 - **In-app updates from this repo's GitHub releases.** Settings → *Check for updates manually* (and FUTO's
-  periodic update reminder) opens an update screen that fetches the latest release, downloads the APK and
-  installs it over the current version. Only the `signal` flavor has the `INTERNET` and
+  periodic update reminder) opens an update screen that fetches the latest release, downloads the APK to the
+  cache and opens Android's own installer for it ("Do you want to update this app?"; the app then closes and
+  is replaced, data kept). Only the `signal` flavor has the `INTERNET` and
   `REQUEST_INSTALL_PACKAGES` permissions, and only that screen uses the network. No crash reporting.
 - Designed to be used with a personal language model fine-tuned on your own messages
   (training tools in a separate private repo). No personal model or data is
@@ -27,7 +28,8 @@ functionality are kept unchanged.
 - `java/res/values/strings-signal-keyboard.xml` (new), `java/AndroidManifest.xml` (`<queries>` for the app list)
 - `java/src/org/futo/inputmethod/latin/uix/settings/pages/SelfUpdate.kt` (new): GitHub release check + install
 - `java/src/org/futo/inputmethod/updates/Update.kt`: "Check for updates" opens the in-app updater in the `signal` flavor
-- `java/signal/AndroidManifest.xml` (new): updater permissions + install receiver
+- `java/signal/AndroidManifest.xml` (new): updater permissions, install receiver, FileProvider for the APK
+- `java/res/xml/signal_update_paths.xml` (new): FileProvider path for downloaded updates
 - `build.gradle`: `signal` flavor (uses the Play Store flavor's `CrashLoggingApplication`, i.e. no crash reporting)
 - `signal-release.ps1` (new), `.github/workflows/signal-release.yml` (new): signed release builds on GitHub Actions
 - `tools/signal-dict/` (new): builds custom `.dict` dictionaries
