@@ -28,6 +28,29 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import org.futo.inputmethod.latin.uix.settings.SlateButton
+import org.futo.inputmethod.latin.uix.settings.SlateCardBox
+import org.futo.inputmethod.latin.uix.settings.SlateMargin
+import org.futo.inputmethod.latin.uix.settings.SlateTextButton
+import org.futo.inputmethod.latin.uix.settings.slateBodyStyle
+import org.futo.inputmethod.latin.uix.settings.slateColors
+import org.futo.inputmethod.latin.uix.settings.slateCoralCard
+import org.futo.inputmethod.latin.uix.settings.slateKeycap
+import org.futo.inputmethod.latin.uix.settings.slateRowSubtitle
+import org.futo.inputmethod.latin.uix.settings.slateRowTitle
+import org.futo.inputmethod.latin.uix.theme.Slate
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -436,6 +459,7 @@ fun SelfUpdateHomeBanner() {
     }
 }
 
+/** Slate: the update banner is a coral keycap with ink text and an ink button. */
 @Composable
 private fun UpdateCard(
     title: String,
@@ -445,21 +469,32 @@ private fun UpdateCard(
     onDismiss: () -> Unit = {},
     onClick: () -> Unit,
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        shape = RoundedCornerShape(24.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    val c = slateColors()
+    Column(
+        Modifier
+            .padding(horizontal = SlateMargin)
+            .padding(bottom = 15.dp)
+            .fillMaxWidth()
+            .slateCoralCard(radius = 18.dp)
+            .padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp)
     ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-            androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp)) {
-                Button(onClick = onClick) { Text(button) }
-                if (dismissLabel != null) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.padding(start = 8.dp)) { Text(dismissLabel) }
-                }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.onFill)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = c.onFill, modifier = Modifier.padding(top = 2.dp))
             }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                Modifier
+                    .slateKeycap(Slate.Ink, Color.Black.copy(alpha = 0.35f), radius = 12.dp, lip = 2.dp)
+                    .clickable(role = Role.Button) { onClick() }
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
+            ) {
+                Text(button, style = MaterialTheme.typography.labelLarge, color = Color.White)
+            }
+        }
+        if (dismissLabel != null) {
+            SlateTextButton(dismissLabel, onDismiss, Modifier.padding(top = 4.dp).offset(x = (-12).dp), color = c.onFill)
         }
     }
 }
@@ -533,6 +568,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
         }
     }
 
+    val c = slateColors()
     ScrollableList {
         ScreenTitle("Check for updates", showBack = true, navController)
         when (val o = outcome) {
@@ -550,67 +586,73 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
             ) { checkCount++ }
             null -> {}
         }
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text("Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+        SlateCardBox(Modifier.padding(horizontal = SlateMargin), contentPadding = PaddingValues(16.dp)) {
+            Text("Installed", style = slateRowSubtitle(), color = c.sub)
+            Text("${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", style = slateRowTitle(), color = c.text)
 
+            val body = Modifier.padding(top = 14.dp)
+            val bar = Modifier.fillMaxWidth().padding(top = 10.dp)
             when (val s = state) {
                 UpdateState.Checking -> {
-                    Text("Checking GitHub for a new version…", Modifier.padding(top = 12.dp))
-                    LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                    Text("Checking GitHub for a new version…", body, style = slateBodyStyle(), color = c.text)
+                    LinearProgressIndicator(bar, color = c.fill, trackColor = c.track)
                 }
                 is UpdateState.Failed -> {
-                    Text("Couldn't update: ${s.message}", Modifier.padding(top = 12.dp))
-                    Button(onClick = { checkCount++ }, Modifier.padding(top = 8.dp)) { Text("Try again") }
+                    Text("Couldn't update: ${s.message}", body, style = slateBodyStyle(), color = c.text)
+                    SlateButton("Try again", { checkCount++ }, Modifier.padding(top = 12.dp))
                 }
                 is UpdateState.UpToDate -> {
                     Text("You're up to date. Latest: ${s.release.versionName} (build ${s.release.versionCode})",
-                        Modifier.padding(top = 12.dp))
-                    Button(onClick = { checkCount++ }, Modifier.padding(top = 8.dp)) { Text("Check again") }
-                    // Repairs a broken install, and lets the install path be tested on an up-to-date phone
-                    TextButton(onClick = { install(s.release) }, Modifier.padding(top = 4.dp)) {
-                        Text("Reinstall this version")
+                        body, style = slateBodyStyle(), color = c.text)
+                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SlateButton("Check again", { checkCount++ }, secondary = true)
+                        Spacer(Modifier.width(8.dp))
+                        // Repairs a broken install, and lets the install path be tested on an up-to-date phone
+                        SlateTextButton("Reinstall this version", { install(s.release) })
                     }
                 }
                 is UpdateState.Available -> {
                     Text("New version: ${s.release.versionName} (build ${s.release.versionCode}), " +
-                        "${s.release.apkSize / (1024 * 1024)} MB", Modifier.padding(top = 12.dp))
+                        "${s.release.apkSize / (1024 * 1024)} MB", body, style = slateBodyStyle(), color = c.text)
                     if (s.release.notes.isNotBlank()) {
-                        Text(s.release.notes, Modifier.padding(top = 8.dp))
+                        Text(s.release.notes, Modifier.padding(top = 8.dp), style = slateRowSubtitle(), color = c.sub)
                     }
-                    Button(onClick = { install(s.release) }, Modifier.padding(top = 12.dp)) {
-                        Text("Download and install")
-                    }
+                    SlateButton("Download and install", { install(s.release) }, Modifier.padding(top = 14.dp))
                     if (!SelfUpdater.canInstall(context)) {
                         Text("The first time, Android asks you to allow this app to install updates. " +
-                            "Switch it on, come back, and tap the button again.", Modifier.padding(top = 8.dp))
+                            "Switch it on, come back, and tap the button again.", Modifier.padding(top = 10.dp),
+                            style = slateRowSubtitle(), color = c.sub)
                     }
                 }
                 is UpdateState.Downloading -> {
-                    Text("Downloading… ${(s.progress * 100).toInt()}%", Modifier.padding(top = 12.dp))
-                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                    Text("Downloading… ${(s.progress * 100).toInt()}%", body, style = slateBodyStyle(), color = c.text)
+                    LinearProgressIndicator(progress = { s.progress }, modifier = bar, color = c.fill, trackColor = c.track)
                 }
                 is UpdateState.ReadyToInstall -> {
                     Text("Downloaded. Android's installer asks \"Do you want to update this app?\": tap Update. " +
                         "This app then closes and the new version is installed (that's normal). " +
-                        "If you see an error there, send a screenshot of it.", Modifier.padding(top = 12.dp))
-                    Button(onClick = { openInstaller(s.release, s.apk) }, Modifier.padding(top = 12.dp)) {
-                        Text("Open installer again")
-                    }
+                        "If you see an error there, send a screenshot of it.", body, style = slateBodyStyle(), color = c.text)
+                    SlateButton("Open installer again", { openInstaller(s.release, s.apk) }, Modifier.padding(top = 14.dp))
                 }
             }
         }
         if (!canNotify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text("Get a notification when a new version is out:")
-                Button(
-                    onClick = { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
-                ) { Text("Turn on update notifications") }
+            Spacer(Modifier.height(6.dp))
+            SlateCardBox(Modifier.padding(horizontal = SlateMargin), contentPadding = PaddingValues(16.dp)) {
+                Text("Get a notification when a new version is out", style = slateRowTitle(), color = c.text)
+                SlateButton(
+                    "Turn on update notifications",
+                    { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    Modifier.padding(top = 12.dp),
+                    secondary = true
+                )
             }
         }
+        Spacer(Modifier.height(6.dp))
         Tip("The app checks for new versions by itself a few times a day and shows \"Update available\" " +
             "in the keyboard's suggestion bar" + (if (canNotify) " and as a notification" else "") + ". " +
             "Updates come from github.com/${SelfUpdater.REPO}/releases. Your settings, personal dictionary " +
             "and imported language model are kept.")
+        Spacer(Modifier.height(24.dp))
     }
 }

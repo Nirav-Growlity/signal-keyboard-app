@@ -1,32 +1,39 @@
 package org.futo.inputmethod.latin.uix.settings
 
-// Slate (signal flavor) design system for the settings app: Android 16 / Material 3 Expressive look.
-// Pinned top bar with a round back button and a large title that collapses into it, segmented card
-// lists, tonal icon badges, switches with a check icon, slider cards, tonal tips, Slate Sans type
-// and shared-axis navigation motion. Upstream files only get one-line hooks into this file, so
-// rebases on FUTO stay clean. Active in the signal flavor (or with a theme that sets
-// AdvancedThemeOptions.gboardSettings) and only inside the settings navigator, so keyboard panels
-// keep their look.
+// Slate (signal flavor) design system for the settings app. Fixed Slate palette (theme/SlatePalette.kt),
+// not Material You wallpaper colors. Signature: "keycap" rows: every row is its own card with 16dp
+// corners and a flat 3dp bottom lip in a darker color, 6dp apart, groups 18dp apart. Plain outline
+// icons, a sliding switch, a coral slider, keycap tips and buttons, Slate Sans type and shared-axis
+// navigation motion. Upstream files only get one-line hooks into this file, so rebases on FUTO stay
+// clean. Active in the signal flavor (or with a theme that sets AdvancedThemeOptions.gboardSettings)
+// and only inside the settings navigator, so keyboard panels keep their own look.
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -36,10 +43,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -50,21 +59,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ColorScheme
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.material3.VerticalDivider
@@ -88,22 +94,23 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -116,6 +123,15 @@ import androidx.navigation.NavHostController
 import org.futo.inputmethod.latin.BuildConfig
 import org.futo.inputmethod.latin.R
 import org.futo.inputmethod.latin.uix.LocalKeyboardScheme
+import org.futo.inputmethod.latin.uix.theme.Slate
+import org.futo.inputmethod.latin.uix.theme.SlateColors
+import org.futo.inputmethod.latin.uix.theme.SlateDarkColors
+import org.futo.inputmethod.latin.uix.theme.SlateDarkScheme
+import org.futo.inputmethod.latin.uix.theme.SlateFonts
+import org.futo.inputmethod.latin.uix.theme.SlateLightColors
+import org.futo.inputmethod.latin.uix.theme.SlateLightScheme
+import org.futo.inputmethod.latin.uix.theme.SlateTitleWeight
+import org.futo.inputmethod.latin.uix.theme.slateColorsFor
 import kotlin.math.pow
 
 // ---------------------------------------------------------------------------------------------
@@ -134,33 +150,25 @@ val LocalSlateSettings = staticCompositionLocalOf { false }
 @Composable
 fun slateActive(): Boolean = LocalSlateSettings.current && usesGboardSettings()
 
+/** Slate colors for the current Material scheme (provided by [SlateSettingsTheme]). */
+val LocalSlateColors = compositionLocalOf<SlateColors?> { null }
+
+@Composable
+fun slateColors(): SlateColors = LocalSlateColors.current ?: slateColorsFor(MaterialTheme.colorScheme)
+
 // ---------------------------------------------------------------------------------------------
-// Theme: page color, typography (Slate Sans), shapes
+// Theme: fixed Slate palette, typography (Slate Sans), shapes
 
-/** Settings page background: tinted light grey in light mode (white cards stand out on it). */
-fun slatePageBackground(scheme: ColorScheme): Color =
-    if (scheme.background.luminance() > 0.5f) scheme.surfaceContainer else scheme.surface
-
-/** Card color for grouped rows: one step above the page background in both light and dark. */
+/** Card color for rows. */
 @Composable
-fun signalCardColor(): Color {
-    val scheme = MaterialTheme.colorScheme
-    return if (scheme.background.luminance() > 0.5f) scheme.surfaceContainerLowest else scheme.surfaceContainerHigh
-}
-
-/** Top bar color once content scrolls under it. */
-@Composable
-private fun slateScrolledBarColor(): Color {
-    val scheme = MaterialTheme.colorScheme
-    return if (scheme.background.luminance() > 0.5f) scheme.surfaceContainerHigh else scheme.surfaceContainer
-}
+fun signalCardColor(): Color = slateColors().card
 
 val SlateShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(24.dp),
 )
 
 private fun slateTypography(family: FontFamily): Typography {
@@ -169,69 +177,62 @@ private fun slateTypography(family: FontFamily): Typography {
     return Typography(
         displayLarge = b.displayLarge.f(),
         displayMedium = b.displayMedium.f(),
-        displaySmall = b.displaySmall.f(),
-        headlineLarge = b.headlineLarge.f(),
-        headlineMedium = b.headlineMedium.f(),
-        headlineSmall = b.headlineSmall.f(),
-        titleLarge = b.titleLarge.f(),
+        displaySmall = b.displaySmall.f().copy(fontWeight = SlateTitleWeight, letterSpacing = (-0.5).sp),
+        headlineLarge = b.headlineLarge.f().copy(fontWeight = SlateTitleWeight, letterSpacing = (-0.4).sp),
+        headlineMedium = b.headlineMedium.f().copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.3).sp),
+        headlineSmall = b.headlineSmall.f().copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+        titleLarge = b.titleLarge.f().copy(fontWeight = FontWeight.SemiBold),
         titleMedium = b.titleMedium.f(),
         titleSmall = b.titleSmall.f(),
         bodyLarge = b.bodyLarge.f(),
         bodyMedium = b.bodyMedium.f(),
         bodySmall = b.bodySmall.f(),
-        labelLarge = b.labelLarge.f(),
+        labelLarge = b.labelLarge.f().copy(fontWeight = FontWeight.SemiBold),
         labelMedium = b.labelMedium.f(),
         labelSmall = b.labelSmall.f(),
     )
 }
 
 /**
- * Slate Sans: Google Sans Flex (SIL Open Font License 1.1) cut down to Latin and the weight axis,
- * bundled only in the signal flavor (java/signal/res/font/slate_sans.ttf). Looked up by name so the
- * other flavors still compile; they get the system sans-serif. Characters it lacks fall back to
- * the system fonts. Settings UI only: the keyboard's key labels never use it.
- */
-@Composable
-private fun rememberSlateFontFamily(): FontFamily {
-    val context = LocalContext.current
-    return remember {
-        @Suppress("DiscouragedApi")
-        val id = context.resources.getIdentifier("slate_sans", "font", context.packageName)
-        if (id == 0) FontFamily.SansSerif else FontFamily(
-            Font(id, FontWeight.Light),
-            Font(id, FontWeight.Normal),
-            Font(id, FontWeight.Medium),
-            Font(id, FontWeight.SemiBold),
-            Font(id, FontWeight.Bold),
-        )
-    }
-}
-
-/**
- * Settings-only Material theme layer (hooked into UixThemeAuto): page background, Slate Sans
- * typography and rounder shapes. Colors stay the theme's own (Material You by default).
+ * Settings-only theme layer (hooked into UixThemeAuto): the fixed Slate palette following the
+ * system light/dark mode, Slate Sans typography and Slate shapes. The keyboard's own theme stays in
+ * LocalKeyboardScheme (keyboard previews still use it).
  */
 @Composable
 fun SlateSettingsTheme(content: @Composable () -> Unit) {
     if (!usesGboardSettings()) return content()
-    val scheme = MaterialTheme.colorScheme
-    val family = rememberSlateFontFamily()
-    val typography = remember(family) { slateTypography(family) }
-    MaterialTheme(
-        colorScheme = scheme.copy(background = slatePageBackground(scheme)),
-        typography = typography,
-        shapes = SlateShapes,
-        content = content
-    )
+    val dark = isSystemInDarkTheme()
+    val typography = remember { slateTypography(SlateFonts.family) }
+    CompositionLocalProvider(LocalSlateColors provides if (dark) SlateDarkColors else SlateLightColors) {
+        MaterialTheme(
+            colorScheme = if (dark) SlateDarkScheme else SlateLightScheme,
+            typography = typography,
+            shapes = SlateShapes,
+        ) {
+            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground, content = content)
+        }
+    }
 }
 
-@Composable private fun slateRowTitle() = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Normal)
-@Composable private fun slateRowSubtitle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp)
+/** Page color for the system bars of the settings activity (null outside the signal flavor). */
+fun slateWindowBackground(context: Context): Int? {
+    if (BuildConfig.FLAVOR != "signal") return null
+    val night = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    return (if (night) Slate.NightPage else Slate.Mist).toArgb()
+}
+
+// Text styles
+@Composable fun slatePageTitleStyle() = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = SlateTitleWeight, letterSpacing = (-0.5).sp)
+@Composable fun slateBrandTitleStyle() = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = SlateTitleWeight, letterSpacing = (-0.6).sp)
+@Composable fun slateRowTitle() = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp)
+@Composable fun slateRowSubtitle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp, letterSpacing = 0.sp)
+@Composable fun slateSectionStyle() = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+@Composable fun slateBodyStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
 
 // ---------------------------------------------------------------------------------------------
 // Navigation motion: Material shared axis X (slide 30dp + fade, 300ms, emphasized easing)
 
-private val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+internal val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 private const val SlateNavDuration = 300
 
 fun slateEnter(shiftPx: Int, forward: Boolean): EnterTransition =
@@ -243,10 +244,70 @@ fun slateExit(shiftPx: Int, forward: Boolean): ExitTransition =
             fadeOut(tween(90, easing = FastOutLinearInEasing))
 
 // ---------------------------------------------------------------------------------------------
-// Segmented cards
+// Keycaps: a card with a flat, darker bottom lip (an offset solid edge, not a blurred shadow)
 
-/** Where a row sits in its card group. Detached: not laid out by a Slate list, so no card. */
-internal enum class CardPos { Detached, Single, First, Middle, Last }
+val SlateCardRadius = 16.dp
+val SlateLip = 3.dp
+private val SlateRowGap = 6.dp
+private val SlateGroupGapSize = 18.dp
+val SlateMargin = 16.dp
+
+/**
+ * Draws a keycap behind the content: the lip is drawn [lip] below the bounds, so leave that much
+ * room under it ([reserveLip] adds it as padding). Content and ripples are clipped to the cap.
+ */
+fun Modifier.slateKeycap(
+    color: Color,
+    lipColor: Color,
+    radius: Dp = SlateCardRadius,
+    lip: Dp = SlateLip,
+    reserveLip: Boolean = true,
+): Modifier = this
+    .let { if (reserveLip) it.padding(bottom = lip) else it }
+    .drawBehind {
+        val r = CornerRadius(radius.toPx())
+        drawRoundRect(lipColor, topLeft = Offset(0f, lip.toPx()), size = size, cornerRadius = r)
+        drawRoundRect(color, size = size, cornerRadius = r)
+    }
+    .clip(RoundedCornerShape(radius))
+
+/** A card keycap in the page's card color. */
+@Composable
+fun Modifier.slateCard(radius: Dp = SlateCardRadius, reserveLip: Boolean = true): Modifier {
+    val c = slateColors()
+    return slateKeycap(c.card, c.lip, radius, reserveLip = reserveLip)
+}
+
+/** A coral keycap (selected state, primary action). */
+@Composable
+fun Modifier.slateCoralCard(radius: Dp = SlateCardRadius, reserveLip: Boolean = true): Modifier {
+    val c = slateColors()
+    return slateKeycap(c.fill, c.fillLip, radius, reserveLip = reserveLip)
+}
+
+/** Keycap card holding arbitrary content, with the list's side margin. */
+@Composable
+fun SlateCardBox(
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val c = slateColors()
+    Column(
+        modifier
+            .fillMaxWidth()
+            .let { if (selected) it.slateCoralCard() else it.slateCard() }
+            .let { if (onClick != null) it.clickable { onClick() } else it }
+            .padding(contentPadding)
+    ) {
+        CompositionLocalProvider(LocalContentColor provides if (selected) c.onFill else c.text) { content() }
+    }
+}
+
+/** Where a row sits. Detached: not laid out by a Slate list, so no card. */
+internal enum class CardPos { Detached, Attached }
 
 @Stable
 internal class SettingCardSlot {
@@ -255,67 +316,45 @@ internal class SettingCardSlot {
 
 internal enum class SlateCardMode { None, Auto, InGroup }
 
-/** Auto: rows draw their own card (and join neighbours). InGroup: already inside a card. */
+/** Auto: rows draw their own keycap. InGroup: already inside a keycap. */
 internal val LocalSlateCardMode = compositionLocalOf { SlateCardMode.None }
 
-private val OuterRadius = 24.dp
-private val InnerRadius = 6.dp
-private val CardGap = 2.dp
-private val CardMargin = 16.dp
-
-private val ShapeSingle = RoundedCornerShape(OuterRadius)
-private val ShapeFirst = RoundedCornerShape(OuterRadius, OuterRadius, InnerRadius, InnerRadius)
-private val ShapeMiddle = RoundedCornerShape(InnerRadius)
-private val ShapeLast = RoundedCornerShape(InnerRadius, InnerRadius, OuterRadius, OuterRadius)
-
-private fun cardShape(first: Boolean, last: Boolean): Shape = when {
-    first && last -> ShapeSingle
-    first -> ShapeFirst
-    last -> ShapeLast
-    else -> ShapeMiddle
-}
-
-private fun CardPos.toShape(): Shape = when (this) {
-    CardPos.Detached -> RectangleShape
-    CardPos.Single -> ShapeSingle
-    CardPos.First -> ShapeFirst
-    CardPos.Middle -> ShapeMiddle
-    CardPos.Last -> ShapeLast
-}
-
-/**
- * Lets a row draw itself as a card when it sits directly in a Slate list: the list tells it whether
- * it starts, continues or ends a run of cards, so consecutive rows form one segmented group.
- */
+/** Lets a row draw itself as a keycap when it sits directly in a Slate list. */
 @Composable
 internal fun Modifier.slateSelfCard(): Modifier {
     if (LocalSlateCardMode.current != SlateCardMode.Auto) return this
     val slot = remember { SettingCardSlot() }
-    val color = signalCardColor()
+    val c = slateColors()
     return this
         .layoutId(slot)
-        .graphicsLayer {
-            val p = slot.pos
-            shape = p.toShape()
-            clip = p != CardPos.Detached
+        .drawBehind {
+            if (slot.pos == CardPos.Attached) {
+                val r = CornerRadius(SlateCardRadius.toPx())
+                drawRoundRect(c.lip, topLeft = Offset(0f, SlateLip.toPx()), size = size, cornerRadius = r)
+                drawRoundRect(c.card, size = size, cornerRadius = r)
+            }
         }
-        .drawBehind { if (slot.pos != CardPos.Detached) drawRect(color) }
+        .graphicsLayer {
+            shape = RoundedCornerShape(SlateCardRadius)
+            clip = slot.pos == CardPos.Attached
+        }
 }
 
 /**
- * Column for Slate lists. Children that are cards ([slateSelfCard]) get a 16dp side margin and
- * 2dp gaps, and runs of them are joined into one segmented group (large outer, small inner corners).
+ * Column for Slate lists. Children that are keycaps ([slateSelfCard]) get a 16dp side margin and sit
+ * 6dp apart; the space under each keycap leaves room for its lip.
  */
 @Composable
-private fun SlateSegmentedColumn(
+private fun SlateKeycapColumn(
     modifier: Modifier,
     spacing: Dp,
     horizontalAlignment: Alignment.Horizontal,
     content: @Composable () -> Unit
 ) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
-        val margin = CardMargin.roundToPx()
-        val cardGap = CardGap.roundToPx()
+        val margin = SlateMargin.roundToPx()
+        val rowGap = SlateRowGap.roundToPx()
+        val lip = SlateLip.roundToPx()
         val gap = spacing.roundToPx()
         val slots = measurables.map { it.layoutId as? SettingCardSlot }
 
@@ -327,27 +366,23 @@ private fun SlateSegmentedColumn(
         val placeables = measurables.mapIndexed { i, m ->
             m.measure(if (slots[i] != null) cardConstraints else loose)
         }
-
-        slots.forEachIndexed { i, slot ->
-            if (slot != null) {
-                val prev = i > 0 && slots[i - 1] != null
-                val next = i < slots.lastIndex && slots[i + 1] != null
-                slot.pos = when {
-                    prev && next -> CardPos.Middle
-                    prev -> CardPos.Last
-                    next -> CardPos.First
-                    else -> CardPos.Single
-                }
-            }
-        }
+        slots.forEach { it?.pos = CardPos.Attached }
 
         val ys = IntArray(placeables.size)
         var y = 0
         placeables.forEachIndexed { i, p ->
-            if (i > 0) y += if (slots[i - 1] != null && slots[i] != null) cardGap else gap
+            if (i > 0) {
+                val prevCard = slots[i - 1] != null
+                y += when {
+                    prevCard && slots[i] != null -> rowGap
+                    prevCard -> lip + gap
+                    else -> gap
+                }
+            }
             ys[i] = y
             y += p.height
         }
+        if (slots.lastOrNull() != null) y += lip
 
         val contentWidth = placeables.mapIndexed { i, p -> p.width + if (slots[i] != null) 2 * margin else 0 }.maxOrNull() ?: 0
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else maxOf(contentWidth, constraints.minWidth)
@@ -365,9 +400,94 @@ private fun SlateSegmentedColumn(
 }
 
 // ---------------------------------------------------------------------------------------------
+// Buttons
+
+/** Round 40dp icon button: card color with a 2dp lip (back, search). */
+@Composable
+fun SlateRoundButton(painter: Painter, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = slateColors()
+    Box(
+        modifier
+            .padding(bottom = 2.dp)
+            .size(40.dp)
+            .drawBehind {
+                drawCircle(c.lip, radius = size.minDimension / 2, center = center.copy(y = center.y + 2.dp.toPx()))
+                drawCircle(c.card)
+            }
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(painter, contentDescription = contentDescription, tint = c.text, modifier = Modifier.size(20.dp))
+    }
+}
+
+@Composable
+fun SlateRoundButton(icon: ImageVector, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier) =
+    SlateRoundButton(androidx.compose.ui.graphics.vector.rememberVectorPainter(icon), contentDescription, onClick, modifier)
+
+@Composable
+fun SlateBackButton(navController: NavHostController?) {
+    SlateRoundButton(Icons.AutoMirrored.Filled.ArrowBack, "Navigate back", { navController?.navigateUp() })
+}
+
+/** Round icon button for the top bar (e.g. search on the home screen). */
+@Composable
+fun SlateHeaderIconButton(painter: Painter, contentDescription: String, onClick: () -> Unit) =
+    SlateRoundButton(painter, contentDescription, onClick)
+
+/** Primary button: coral keycap (14dp corners, coral-deep lip) with ink text. */
+@Composable
+fun SlateButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    secondary: Boolean = false,
+    icon: Painter? = null,
+) {
+    val c = slateColors()
+    val fill = if (secondary) c.card else c.fill
+    val lip = if (secondary) c.lip else c.fillLip
+    val fg = if (secondary) c.text else c.onFill
+    Row(
+        modifier
+            .alpha(if (enabled) 1f else 0.45f)
+            .heightIn(min = 48.dp + SlateLip)
+            .slateKeycap(fill, lip, radius = 14.dp)
+            .clickable(enabled = enabled, role = Role.Button) { onClick() }
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = fg)
+    }
+}
+
+/** Quiet text-only action in the accent text color. */
+@Composable
+fun SlateTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color? = null) {
+    val c = slateColors()
+    Box(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = color ?: c.accentText)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Header: pinned bar (back button, collapsed title, actions) + large title that scrolls into it
 
-private val SlateBarHeight = 64.dp
+private val SlateBarHeight = 60.dp
 
 @Stable
 class SlateHeaderState {
@@ -384,33 +504,6 @@ class SlateHeaderState {
 val LocalSlateHeader = compositionLocalOf<SlateHeaderState?> { null }
 
 @Composable
-fun SlateBackButton(navController: NavHostController?) {
-    IconButton(
-        onClick = { navController?.navigateUp() },
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = signalCardColor(),
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
-    ) {
-        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Navigate back")
-    }
-}
-
-/** Round tonal icon button for the top bar (e.g. search on the home screen). */
-@Composable
-fun SlateHeaderIconButton(painter: Painter, contentDescription: String, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = signalCardColor(),
-            contentColor = MaterialTheme.colorScheme.onSurface
-        )
-    ) {
-        Icon(painter, contentDescription = contentDescription)
-    }
-}
-
-@Composable
 private fun SlateBarRow(
     title: String,
     titleAlpha: Float,
@@ -420,28 +513,27 @@ private fun SlateBarRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier.fillMaxWidth().height(SlateBarHeight).padding(horizontal = 8.dp),
+        modifier.fillMaxWidth().height(SlateBarHeight).padding(horizontal = SlateMargin),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (showBack) {
             SlateBackButton(navController)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(12.dp))
         } else {
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(6.dp))
         }
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, letterSpacing = (-0.2).sp),
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).graphicsLayer { alpha = titleAlpha }
         )
         if (actions != null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 actions()
             }
-            Spacer(Modifier.width(8.dp))
         }
     }
 }
@@ -450,12 +542,10 @@ private fun SlateBarRow(
 @Composable
 private fun SlateTopBar(header: SlateHeaderState) {
     if (!header.active) return
+    val c = slateColors()
     val collapsed = header.collapsed
     val titleAlpha by animateFloatAsState(if (collapsed) 1f else 0f, tween(200), label = "slateTitleAlpha")
-    val barColor by animateColorAsState(
-        if (collapsed) slateScrolledBarColor() else MaterialTheme.colorScheme.background,
-        tween(200), label = "slateBarColor"
-    )
+    val lineAlpha by animateFloatAsState(if (collapsed) 1f else 0f, tween(200), label = "slateBarLine")
     SlateBarRow(
         title = header.title,
         titleAlpha = titleAlpha,
@@ -463,15 +553,18 @@ private fun SlateTopBar(header: SlateHeaderState) {
         navController = header.navController,
         actions = header.actions,
         modifier = Modifier
-            .background(barColor)
+            .background(c.page)
+            .drawBehind {
+                val h = 1.dp.toPx()
+                drawRect(c.lip.copy(alpha = lineAlpha), topLeft = Offset(0f, size.height - h), size = Size(size.width, h))
+            }
             .onGloballyPositioned { header.barBottom = it.positionInWindow().y + it.size.height }
     )
 }
 
 /**
- * Page header: large title (displaySmall) under a pinned bar with a round back button. Inside a
- * Slate list the bar stays pinned and the title collapses into it on scroll; elsewhere both are
- * drawn inline.
+ * Page header: large 30sp title under a pinned bar with a round back button. Inside a Slate list
+ * the bar stays pinned and the title collapses into it on scroll; elsewhere both are drawn inline.
  */
 @Composable
 fun SlatePageHeader(
@@ -515,9 +608,9 @@ fun SlatePageHeader(
         if (title.isNotBlank()) {
             Text(
                 title,
-                style = MaterialTheme.typography.displaySmall,
+                style = slatePageTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = probe.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 20.dp)
+                modifier = probe.padding(start = SlateMargin + 6.dp, end = 24.dp, top = 10.dp, bottom = 16.dp)
             )
         } else {
             Spacer(probe.height(8.dp))
@@ -525,54 +618,55 @@ fun SlatePageHeader(
     }
 }
 
-/** Section header between card groups: small primary-colored label, like Android settings categories. */
+/** Section label between groups: small, secondary color, sentence case. */
 @Composable
 fun SlateSectionHeader(title: String) {
     if (title.isBlank()) return
     val inCard = LocalSlateCardMode.current == SlateCardMode.InGroup
     Text(
         title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
+        style = slateSectionStyle(),
+        color = slateColors().sub,
         modifier = Modifier.fillMaxWidth().padding(
-            start = if (inCard) 20.dp else 32.dp,
+            start = if (inCard) 16.dp else SlateMargin + 8.dp,
             end = 24.dp,
-            top = if (inCard) 16.dp else 24.dp,
-            bottom = if (inCard) 4.dp else 8.dp
+            top = if (inCard) 12.dp else 14.dp,
+            bottom = 8.dp
         )
     )
 }
 
-/** Legacy large-title bar, still used outside the settings screens (e.g. keyboard panels). */
+/** Legacy large-title bar, still used outside the settings screens. */
 @Composable
 fun SignalScreenTitle(title: String, showBack: Boolean, navController: NavHostController?) {
     Column(Modifier.fillMaxWidth()) {
         if (showBack) {
-            Box(Modifier.padding(start = 8.dp, top = 8.dp)) { SlateBackButton(navController) }
+            Box(Modifier.padding(start = SlateMargin, top = 10.dp)) { SlateBackButton(navController) }
         } else {
             Spacer(Modifier.height(24.dp))
         }
         Text(
             title,
-            style = SignalLargeTitle,
+            style = SignalLargeTitle.copy(fontFamily = SlateFonts.family),
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 20.dp)
+            modifier = Modifier.padding(start = 22.dp, end = 24.dp, top = 12.dp, bottom = 16.dp)
         )
     }
 }
 
-/** Material 3 large top app bar title: 32sp regular (legacy, non-settings use). */
+/** Large title style (legacy, non-settings use). */
 val SignalLargeTitle = TextStyle(
     fontFamily = FontFamily.SansSerif,
-    fontWeight = FontWeight.Normal,
-    fontSize = 32.sp,
-    lineHeight = 40.sp,
+    fontWeight = SlateTitleWeight,
+    fontSize = 30.sp,
+    lineHeight = 36.sp,
+    letterSpacing = (-0.5).sp,
 )
 
 // ---------------------------------------------------------------------------------------------
 // Lists
 
-/** Slate version of ScrollableList: segmented card column under a pinned, collapsing top bar. */
+/** Slate version of ScrollableList: keycap column under a pinned, collapsing top bar. */
 @Composable
 internal fun SlateScrollableList(
     modifier: Modifier,
@@ -587,7 +681,7 @@ internal fun SlateScrollableList(
             LocalSlateHeader provides header,
             LocalSlateCardMode provides SlateCardMode.Auto
         ) {
-            SlateSegmentedColumn(
+            SlateKeycapColumn(
                 Modifier.fillMaxSize().verticalScroll(scrollState),
                 spacing,
                 horizontalAlignment,
@@ -601,36 +695,22 @@ internal fun SlateScrollableList(
 }
 
 /**
- * Renders a menu as a segmented list, like Android 16 settings: each run of rows becomes a group
- * of cards with 2dp gaps, large outer corners and small inner corners. Decoration-only entries
- * (titles, tips) are drawn between groups, outside the cards.
+ * Renders a menu as keycap rows outside a Slate list: each row is its own keycap, 6dp apart.
+ * Decoration-only entries (titles, tips, gaps) are drawn between them.
  */
 @Composable
 fun UserSettingsMenu.renderGrouped() {
     val visible = settings.filter { it.visibilityCheck?.invoke() != false }
-
-    val groups = mutableListOf<MutableList<UserSetting>>()
-    visible.forEach { setting ->
-        val isRow = setting.name != 0
-        val last = groups.lastOrNull()
-        if (isRow && last != null && last.first().name != 0) last.add(setting)
-        else groups.add(mutableListOf(setting))
-    }
-
-    val cardColor = signalCardColor()
-    groups.forEach { group ->
-        if (group.first().name == 0) {
-            group.forEach { it.component() }
-        } else {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = CardMargin, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(CardGap)
-            ) {
-                group.forEachIndexed { i, setting ->
-                    Column(Modifier.fillMaxWidth().clip(cardShape(i == 0, i == group.lastIndex)).background(cardColor)) {
-                        CompositionLocalProvider(LocalSlateCardMode provides SlateCardMode.InGroup) {
-                            setting.component()
-                        }
+    val c = slateColors()
+    Column(Modifier.fillMaxWidth().padding(horizontal = SlateMargin)) {
+        visible.forEachIndexed { i, setting ->
+            if (setting.name == 0) {
+                setting.component()
+            } else {
+                if (i > 0 && visible[i - 1].name != 0) Spacer(Modifier.height(SlateRowGap - SlateLip))
+                Column(Modifier.fillMaxWidth().slateKeycap(c.card, c.lip)) {
+                    CompositionLocalProvider(LocalSlateCardMode provides SlateCardMode.InGroup) {
+                        setting.component()
                     }
                 }
             }
@@ -638,19 +718,19 @@ fun UserSettingsMenu.renderGrouped() {
     }
 }
 
-/** Gap that splits a run of rows into two card groups (nothing outside the Slate style). */
+/** Gap that splits keycap rows into groups (nothing outside the Slate style). */
 @Composable
 fun SlateGroupGap() {
-    if (slateActive()) Spacer(Modifier.height(16.dp))
+    if (slateActive()) Spacer(Modifier.height(SlateGroupGapSize - SlateLip))
 }
 
-/** Emits its children straight into a Slate list (so rows join one card group); a plain Column elsewhere. */
+/** Emits its children straight into a Slate list (so each row is a keycap); a plain Column elsewhere. */
 @Composable
 fun SlateFlatColumn(content: @Composable () -> Unit) {
     if (LocalSlateCardMode.current == SlateCardMode.Auto) content() else Column { content() }
 }
 
-/** Slate menu rendering: rows straight into a Slate list (auto-grouped), or explicit card groups elsewhere. */
+/** Slate menu rendering: rows straight into a Slate list, or explicit keycaps elsewhere. */
 @Composable
 internal fun UserSettingsMenu.renderSlate(showBack: Boolean, showTitle: Boolean, navController: NavHostController?) {
     if (showTitle) {
@@ -667,43 +747,62 @@ internal fun UserSettingsMenu.renderSlate(showBack: Boolean, showTitle: Boolean,
 // ---------------------------------------------------------------------------------------------
 // Rows
 
+/**
+ * Flat switch: 48x28 track (coral when on), white 20dp thumb with a small lip that slides across.
+ * With [onCheckedChange] null the row handles the click.
+ */
 @Composable
-fun SlateSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true) {
-    val thumb: (@Composable () -> Unit)? = if (checked) {
-        { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(SwitchDefaults.IconSize)) }
-    } else null
-    Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled, thumbContent = thumb)
+fun SlateSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, enabled: Boolean = true, onCoral: Boolean = false) {
+    val c = slateColors()
+    val thumbX by animateDpAsState(if (checked) 24.dp else 4.dp, tween(180, easing = EmphasizedEasing), label = "slateThumb")
+    val track by animateColorAsState(
+        when {
+            checked && onCoral -> Slate.Ink
+            checked -> c.fill
+            else -> c.track
+        }, tween(180), label = "slateTrack"
+    )
+    val thumbLip = when {
+        checked && onCoral -> Color.Black
+        checked -> c.fillLip
+        c.isLight -> Color(0xFFA3B0C0)
+        else -> Slate.LipDark
+    }
+    Box(
+        Modifier
+            .alpha(if (enabled) 1f else 0.4f)
+            .size(48.dp, 28.dp)
+            .clip(CircleShape)
+            .background(track)
+            .let {
+                if (onCheckedChange != null) it.toggleable(value = checked, enabled = enabled, role = Role.Switch) { v -> onCheckedChange(v) }
+                else it
+            }
+    ) {
+        Canvas(Modifier.offset(x = thumbX, y = 4.dp).size(20.dp)) {
+            val r = size.minDimension / 2
+            drawCircle(thumbLip, radius = r, center = center.copy(y = center.y + 1.5.dp.toPx()))
+            drawCircle(Color.White, radius = r)
+        }
+    }
 }
 
-/** Leading icon in a tonal circle; Home styles get primary / secondary / tertiary containers. */
+/** Leading row icon: a plain 22dp outline glyph in the secondary color (no tonal circle). */
 @Composable
-fun SlateIconBadge(painter: Painter, style: NavigationItemStyle) {
-    val scheme = MaterialTheme.colorScheme
-    val (bg, fg) = when (style) {
-        NavigationItemStyle.HomePrimary -> scheme.primaryContainer to scheme.onPrimaryContainer
-        NavigationItemStyle.HomeSecondary -> scheme.secondaryContainer to scheme.onSecondaryContainer
-        NavigationItemStyle.HomeTertiary -> scheme.tertiaryContainer to scheme.onTertiaryContainer
-        else -> scheme.surfaceContainerHighest to scheme.onSurfaceVariant
-    }
-    Box(Modifier.size(40.dp).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
-        Icon(painter, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
-    }
+fun SlateRowIcon(painter: Painter) {
+    Icon(painter, contentDescription = null, tint = slateColors().icon, modifier = Modifier.size(22.dp))
 }
 
-/** Puts an arbitrary leading icon (e.g. a toggle's) in the same neutral tonal circle as the badges. */
-@Composable
-fun SlateIconCircle(icon: @Composable () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Box(Modifier.size(40.dp).clip(CircleShape).background(scheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        CompositionLocalProvider(LocalContentColor provides scheme.onSurfaceVariant) { icon() }
-    }
-}
-
-/** A toggle's leading icon wrapped in [SlateIconCircle] when the Slate style is on; unchanged otherwise. */
+/** A toggle's leading icon tinted in the secondary icon color when the Slate style is on; unchanged otherwise. */
 @Composable
 fun slateWrapIcon(icon: (@Composable () -> Unit)?): (@Composable () -> Unit)? {
     if (icon == null || !slateActive()) return icon
-    val wrapped: @Composable () -> Unit = { SlateIconCircle(icon) }
+    val tint = slateColors().icon
+    val wrapped: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalContentColor provides tint) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon() }
+        }
+    }
     return wrapped
 }
 
@@ -720,55 +819,62 @@ internal fun SlateSettingItem(
     onSubmenuNavigate: (() -> Unit)?,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val c = slateColors()
     val scheme = MaterialTheme.colorScheme
     val local = LocalContentColor.current
-    val onColored = local == scheme.onPrimary || local == scheme.onSecondary || local == scheme.onTertiary
-    val textColor = if (onColored) local else scheme.onSurface
-    val subTextColor = if (onColored) local.copy(alpha = 0.7f) else scheme.onSurfaceVariant
+    val onColored = local != c.text && (local == scheme.onPrimary || local == scheme.onSecondary || local == scheme.onTertiary)
+    val textColor = if (onColored) local else c.text
+    val subTextColor = if (onColored) local.copy(alpha = 0.8f) else c.sub
 
     val mainClick = onSubmenuNavigate ?: onClick
     Row(
         modifier
             .slateSelfCard()
             .fillMaxWidth()
-            .heightIn(min = if (compact) 56.dp else 72.dp)
+            .heightIn(min = if (compact) 52.dp else 60.dp)
             .let { if (mainClick != null) it.clickable(enabled = !disabled) { mainClick() } else it }
             .height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Spacer(Modifier.width(20.dp))
+        Spacer(Modifier.width(16.dp))
         if (icon != null) {
-            Box(Modifier.defaultMinSize(minWidth = 40.dp), contentAlignment = Alignment.Center) { icon() }
-            Spacer(Modifier.width(16.dp))
+            Box(Modifier.defaultMinSize(minWidth = 24.dp).alpha(if (disabled) 0.5f else 1f), contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalContentColor provides c.icon) { icon() }
+            }
+            Spacer(Modifier.width(14.dp))
         }
         Column(
             Modifier
                 .weight(1f)
-                .padding(vertical = if (compact) 10.dp else 14.dp)
+                .padding(vertical = if (compact) 10.dp else 13.dp)
                 .alpha(if (disabled) 0.5f else 1f),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
             Text(title, style = slateRowTitle(), color = textColor)
             if (subtitle != null) {
                 Text(subtitle, style = slateRowSubtitle(), color = subTextColor)
             } else if (subcontent != null) {
-                subcontent()
+                CompositionLocalProvider(LocalContentColor provides subTextColor, LocalTextStyle provides slateRowSubtitle()) {
+                    subcontent()
+                }
             }
         }
         if (onSubmenuNavigate != null) {
             Spacer(Modifier.width(12.dp))
-            VerticalDivider(Modifier.height(32.dp), color = scheme.outlineVariant)
+            VerticalDivider(Modifier.height(28.dp), color = c.lip)
             Row(
                 Modifier
                     .fillMaxHeight()
                     .let { if (onClick != null) it.clickable(enabled = !disabled) { onClick() } else it }
-                    .padding(start = 16.dp, end = 20.dp),
+                    .padding(start = 14.dp, end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(contentAlignment = Alignment.Center) { content() }
             }
         } else {
-            Box(Modifier.padding(start = 12.dp, end = 20.dp), contentAlignment = Alignment.Center) { content() }
+            Box(Modifier.padding(start = 12.dp, end = 16.dp), contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalContentColor provides c.sub) { content() }
+            }
         }
     }
 }
@@ -783,10 +889,10 @@ internal fun SlateNavigationItem(
     compact: Boolean
 ) {
     val iconSlot: (@Composable () -> Unit)? = if (icon != null) {
-        { SlateIconBadge(icon, style) }
+        { SlateRowIcon(icon) }
     } else null
     SettingItem(title = title, subtitle = subtitle, onClick = navigate, compact = compact, icon = iconSlot) {
-        val tint = MaterialTheme.colorScheme.onSurfaceVariant
+        val tint = slateColors().icon
         when (style) {
             NavigationItemStyle.Misc -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = tint)
             NavigationItemStyle.Mail -> Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
@@ -796,53 +902,75 @@ internal fun SlateNavigationItem(
     }
 }
 
-/** Big "main switch" card, like Android's "Use …" toggles: tinted when on. */
+/** Big "main switch" keycap: coral with ink text when on, a plain card when off. */
 @Composable
 internal fun SlatePrimaryToggle(title: String, enabled: Boolean, setValue: (Boolean) -> Unit, semantics: Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val bg by animateColorAsState(if (enabled) scheme.primaryContainer else scheme.surfaceContainerHighest, label = "slatePrimaryToggle")
-    val fg = if (enabled) scheme.onPrimaryContainer else scheme.onSurface
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = bg,
-        contentColor = fg,
-        modifier = Modifier.padding(horizontal = CardMargin, vertical = 8.dp).then(semantics),
-        onClick = { setValue(!enabled) }
+    val c = slateColors()
+    Row(
+        Modifier
+            .padding(horizontal = SlateMargin, vertical = 6.dp)
+            .fillMaxWidth()
+            .then(semantics)
+            .let { if (enabled) it.slateCoralCard(radius = 18.dp) else it.slateCard(radius = 18.dp) }
+            .clickable { setValue(!enabled) }
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(Modifier.padding(horizontal = 24.dp, vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = fg, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(16.dp))
-            SlateSwitch(checked = enabled, onCheckedChange = null)
-        }
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
+            color = if (enabled) c.onFill else c.text,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(16.dp))
+        SlateSwitch(checked = enabled, onCheckedChange = null, onCoral = enabled)
     }
 }
 
-/** Tonal tip card with a leading icon (info, or warning on an error container). */
+/** Tip keycap with a leading outline icon (info, or warning on a soft red card). */
 @Composable
 internal fun SlateTip(text: String, warning: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val bg = if (warning) scheme.errorContainer else scheme.secondaryContainer
-    val fg = if (warning) scheme.onErrorContainer else scheme.onSecondaryContainer
+    val c = slateColors()
+    val bg = if (warning) c.warningCard else c.card
+    val fg = if (warning) c.onWarningCard else c.text
+    val iconTint = if (warning) c.warningIcon else c.icon
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = CardMargin, vertical = 8.dp)
-            .clip(RoundedCornerShape(OuterRadius))
-            .background(bg)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .padding(horizontal = SlateMargin, vertical = 6.dp)
+            .slateKeycap(bg, c.lip)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Icon(
-            if (warning) Icons.Filled.Warning else Icons.Filled.Info,
+            if (warning) Icons.Outlined.Warning else Icons.Outlined.Info,
             contentDescription = null,
-            tint = fg,
+            tint = iconTint,
             modifier = Modifier.padding(top = 1.dp).size(20.dp)
         )
-        Spacer(Modifier.width(14.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp), color = fg)
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = slateBodyStyle().copy(fontSize = 14.sp, lineHeight = 20.sp), color = fg)
     }
 }
 
-/** Text field setting: outlined field with the title as its label. */
+@Composable
+fun slateTextFieldColors() = slateColors().let { c ->
+    OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = c.card,
+        unfocusedContainerColor = c.card,
+        disabledContainerColor = c.card,
+        focusedBorderColor = c.accentText,
+        unfocusedBorderColor = c.lip,
+        cursorColor = c.accentText,
+        focusedLabelColor = c.accentText,
+        unfocusedLabelColor = c.sub,
+        focusedTextColor = c.text,
+        unfocusedTextColor = c.text,
+        focusedPlaceholderColor = c.sub,
+        unfocusedPlaceholderColor = c.sub,
+    )
+}
+
+/** Text field setting: outlined field in card color with the title as its label. */
 @Composable
 internal fun SlateTextField(title: String, placeholder: String, value: String, onValueChange: (String) -> Unit) {
     val inCard = LocalSlateCardMode.current == SlateCardMode.InGroup
@@ -851,14 +979,56 @@ internal fun SlateTextField(title: String, placeholder: String, value: String, o
         onValueChange = onValueChange,
         label = { Text(title) },
         placeholder = { Text(placeholder) },
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = slateTextFieldColors(),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (inCard) 16.dp else 24.dp, vertical = 8.dp)
+            .padding(horizontal = if (inCard) 16.dp else SlateMargin, vertical = 6.dp)
     )
 }
 
-/** Slider setting as a card: title with the value in a tappable pill (tap to type a number), then the slider. */
+/** Coral slider: 6dp track (coral fill), white thumb with a coral-deep lip. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SlateSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    steps: Int = 0,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val c = slateColors()
+    Slider(
+        value = value,
+        onValueChange = onValueChange,
+        valueRange = valueRange,
+        enabled = enabled,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = c.fill, inactiveTrackColor = c.track),
+        modifier = modifier,
+        thumb = {
+            Canvas(Modifier.size(22.dp)) {
+                val r = 10.dp.toPx()
+                drawCircle(c.fillLip, radius = r, center = center.copy(y = center.y + 2.dp.toPx()))
+                drawCircle(Color.White, radius = r)
+            }
+        },
+        track = { state ->
+            Canvas(Modifier.fillMaxWidth().height(6.dp)) {
+                val span = state.valueRange.endInclusive - state.valueRange.start
+                val frac = if (span <= 0f) 0f else ((state.value - state.valueRange.start) / span).coerceIn(0f, 1f)
+                val r = CornerRadius(size.height / 2)
+                drawRoundRect(c.track, cornerRadius = r)
+                drawRoundRect(c.fill, size = Size(size.width * frac, size.height), cornerRadius = r)
+            }
+        }
+    )
+}
+
+/** Slider setting as a keycap: title with the value at the end (tap it to type a number), then the slider. */
 @Composable
 internal fun <T : Number> SlateSliderItem(
     title: String,
@@ -872,7 +1042,7 @@ internal fun <T : Number> SlateSliderItem(
     subtitle: String?,
     steps: Int,
 ) {
-    val scheme = MaterialTheme.colorScheme
+    val c = slateColors()
     val (value, setValue) = item
     var virtualValue by remember {
         mutableFloatStateOf(value.toFloat().let {
@@ -905,22 +1075,22 @@ internal fun <T : Number> SlateSliderItem(
         Modifier
             .slateSelfCard()
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = slateRowTitle(), color = scheme.onSurface, modifier = Modifier.weight(1f))
+            Text(title, style = slateRowTitle(), color = c.text, modifier = Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
             val pill = Modifier
                 .heightIn(min = 32.dp)
-                .clip(CircleShape)
-                .background(scheme.secondaryContainer)
+                .clip(RoundedCornerShape(10.dp))
             if (isTextFieldVisible) {
                 BasicTextField(
                     value = textFieldValue,
                     onValueChange = { textFieldValue = it },
                     modifier = pill
+                        .background(c.page)
                         .width(96.dp)
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                         .focusRequester(focusRequester)
                         .onFocusChanged {
                             if (it.isFocused) hasTextFieldFocusedYet = true
@@ -929,8 +1099,8 @@ internal fun <T : Number> SlateSliderItem(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     keyboardActions = KeyboardActions(onDone = { apply() }),
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.labelLarge.copy(color = scheme.onSecondaryContainer),
-                    cursorBrush = SolidColor(scheme.primary)
+                    textStyle = MaterialTheme.typography.labelLarge.copy(color = c.text),
+                    cursorBrush = SolidColor(c.accentText)
                 )
             } else {
                 Box(
@@ -939,17 +1109,17 @@ internal fun <T : Number> SlateSliderItem(
                             hasTextFieldFocusedYet = false
                             isTextFieldVisible = true
                         }
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(indicator(value), style = MaterialTheme.typography.labelLarge, color = scheme.onSecondaryContainer)
+                    Text(indicator(value), style = slateRowSubtitle().copy(fontWeight = FontWeight.Medium), color = c.sub)
                 }
             }
         }
         if (subtitle != null) {
-            Text(subtitle, style = slateRowSubtitle(), color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp))
+            Text(subtitle, style = slateRowSubtitle(), color = c.sub, modifier = Modifier.padding(top = 2.dp))
         }
-        Slider(
+        SlateSlider(
             value = virtualValue,
             onValueChange = {
                 virtualValue = it

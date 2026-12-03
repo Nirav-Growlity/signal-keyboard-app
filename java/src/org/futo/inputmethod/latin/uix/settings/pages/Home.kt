@@ -44,16 +44,8 @@ import org.futo.inputmethod.latin.uix.settings.render
 import org.futo.inputmethod.latin.uix.settings.renderGrouped // Signal Keyboard
 import org.futo.inputmethod.latin.uix.settings.SignalLargeTitle // Signal Keyboard
 import org.futo.inputmethod.latin.uix.settings.usesGboardSettings // Signal Keyboard
-import org.futo.inputmethod.latin.uix.settings.ScrollableList // Slate
 import org.futo.inputmethod.latin.uix.settings.SlateGroupGap // Slate
-import org.futo.inputmethod.latin.uix.settings.SlateHeaderIconButton // Slate
-import org.futo.inputmethod.latin.uix.settings.SlatePageHeader // Slate
-import org.futo.inputmethod.latin.uix.settings.signalCardColor // Slate
 import org.futo.inputmethod.latin.uix.settings.slateActive // Slate
-import androidx.compose.foundation.layout.size // Slate
-import androidx.compose.foundation.shape.CircleShape // Slate
-import androidx.compose.material3.Surface // Slate
-import androidx.compose.ui.graphics.vector.rememberVectorPainter // Slate
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
 import org.futo.inputmethod.latin.uix.settings.userSettingDecorationOnly
 import org.futo.inputmethod.latin.uix.settings.userSettingNavigationItem
@@ -93,7 +85,7 @@ val HomeScreenLite = UserSettingsMenu(
             title = R.string.settings_keyboard_typing_title,
             style = NavigationItemStyle.HomeSecondary,
             navigateTo = "keyboardAndTyping",
-            icon = R.drawable.keyboard
+            icon = if (BuildConfig.FLAVOR == "signal") R.drawable.slate_ic_keyboard else R.drawable.keyboard // Slate: outline glyph
         ),
 
         userSettingNavigationItem(
@@ -151,7 +143,7 @@ val HomeScreenLite = UserSettingsMenu(
             title = R.string.theme_settings_title,
             style = NavigationItemStyle.HomeTertiary,
             navigateTo = "themes",
-            icon = R.drawable.themes
+            icon = if (BuildConfig.FLAVOR == "signal") R.drawable.slate_ic_palette else R.drawable.themes // Slate: outline glyph
         ),
 
         userSettingDecorationOnly { SlateGroupGap() }, // Slate: card group break
@@ -287,70 +279,6 @@ fun HomeScreen(navController: NavHostController = rememberNavController()) {
             context.startActivity(intent)
         }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings_try_typing_here), color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-// Slate: home screen with a large "Slate" title that collapses into the top bar, a round search
-// button, segmented card groups, and the "try typing" field as a pill at the bottom.
-@Composable
-private fun SlateHomeScreen(navController: NavHostController, isPaid: Boolean) {
-    val context = LocalContext.current
-    Column {
-        ScrollableList(modifier = Modifier.weight(1.0f)) {
-            SlatePageHeader(
-                title = stringResource(if (BuildConfig.FLAVOR == "signal") R.string.signal_app_name else R.string.english_ime_settings),
-                showBack = false,
-                navController = navController,
-                actions = {
-                    SlateHeaderIconButton(
-                        painter = rememberVectorPainter(Icons.Default.Search),
-                        contentDescription = stringResource(R.string.settings_search_menu_title),
-                        onClick = { navController.navigate("search") }
-                    )
-                }
-            )
-
-            ConditionalMigrateUpdateNotice()
-            ConditionalUnpaidNoticeWithNav(navController)
-
-            HomeScreenLite.render(showTitle = false)
-
-            if(isPaid || LocalInspectionMode.current) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    stringResource(R.string.payment_paid_version_indicator),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp),
-                    textAlign = TextAlign.Center
-                )
-            }
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-
-        Surface(
-            onClick = {
-                val intent = Intent()
-                intent.setClass(context, TextEditPopupActivity::class.java)
-                intent.setFlags(
-                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                )
-                context.startActivity(intent)
-            },
-            shape = CircleShape,
-            color = signalCardColor(),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = CenterVertically) {
-                Icon(painterResource(R.drawable.keyboard), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    stringResource(R.string.settings_try_typing_here),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }

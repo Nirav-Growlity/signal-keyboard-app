@@ -349,7 +349,7 @@ class SettingsActivity : ComponentActivity(), DynamicThemeProviderOwner {
 
     fun updateEdgeToEdge() {
         themeProvider?.let {
-            val color = it.colorScheme.background.toArgb()
+            val color = slateWindowBackground(this) ?: it.colorScheme.background.toArgb() // Slate: bars follow the Slate page color
 
             val luminance = sqrt(
                 0.299 * Color.red(color) / 255.0
