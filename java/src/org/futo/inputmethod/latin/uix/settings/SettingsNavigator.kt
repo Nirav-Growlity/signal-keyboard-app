@@ -4,11 +4,10 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
@@ -121,7 +120,7 @@ value class NavGraphBuilderWrapper(val parent: NavGraphBuilder)
 internal inline fun <reified T : Any> NavGraphBuilderWrapper.dialog(noinline content: @Composable (T) -> Unit) =
     parent.dialog<T> { content(it.toRoute()) }
 internal inline fun <reified T : Any> NavGraphBuilderWrapper.composable(noinline content: @Composable (T) -> Unit) =
-    parent.composable<T> { content(it.toRoute()) }
+    parent.page<T> { content(it.toRoute()) } // Slate: opaque page + back motion
 
 
 @Composable
@@ -129,22 +128,25 @@ fun SettingsNavigator(
     navController: NavHostController = rememberNavController()
 ) {
     val nav = navController
-    // Slate: Material shared-axis X motion (also drives the predictive back animation)
-    val slate = usesGboardSettings()
-    val shift = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.roundToPx() }
-    CompositionLocalProvider(LocalNavController provides navController, LocalSlateSettings provides true) {
+    // Slate: pages slide over each other like Android/OxygenOS screens, and the back gesture
+    // shrinks the page and follows the finger (SlateNavMotion.kt)
+    val motion = rememberSlateNavMotion(navController)
+    CompositionLocalProvider(LocalNavController provides navController, LocalSlateSettings provides true, LocalSlateNavMotion provides motion) {
         NavHost(
             navController = navController,
             startDestination = "home",
-            enterTransition = { if(slate) slateEnter(shift, forward = true) else EnterTransition.None },
-            exitTransition = { if(slate) slateExit(shift, forward = true) else ExitTransition.None },
-            popEnterTransition = { if(slate) slateEnter(shift, forward = false) else EnterTransition.None },
-            popExitTransition = { if(slate) slateExit(shift, forward = false) else ExitTransition.None }
+            modifier = Modifier.slateNavBackdrop(motion),
+            enterTransition = { motion?.enter() ?: EnterTransition.None },
+            exitTransition = { motion?.exit() ?: ExitTransition.None },
+            popEnterTransition = { motion?.popEnter() ?: EnterTransition.None },
+            popExitTransition = { motion?.popExit() ?: ExitTransition.None },
+            predictivePopEnterTransition = { edge -> motion?.gestureEnter(edge) ?: legacyGestureEnter() },
+            predictivePopExitTransition = { edge -> motion?.gestureExit(edge) ?: legacyGestureExit() },
         ) {
             with(NavGraphBuilderWrapper(this)) {
                 composable<Route.AddLayout> { SelectLayoutsScreen(nav, it.lang.toLocale()) }
 
-                parent.composable<Route.PersonalDictList> {
+                parent.page<Route.PersonalDictList> {
                     val route = it.toRoute<Route.PersonalDictList>()
                     PersonalDictionaryLanguageListForLocale(nav, it, route.lang?.toLocale())
                 }
@@ -161,39 +163,39 @@ fun SettingsNavigator(
                 dialog<Route.Error> { ErrorDialog(it.title, it.body, nav) }
                 dialog<Route.Info> { InfoDialog(it.title, it.body, nav) }
             }
-            composable("home") { HomeScreen(navController) }
-            composable("search") { SearchScreen(navController) }
-            composable("languages") { LanguagesScreen(navController) }
-            composable("addLanguage") { SelectLanguageScreen(navController) }
-            composable("pdict") {
+            page("home") { HomeScreen(navController) }
+            page("search") { SearchScreen(navController) }
+            page("languages") { LanguagesScreen(navController) }
+            page("addLanguage") { SelectLanguageScreen(navController) }
+            page("pdict") {
                 PersonalDictionaryLanguageList()
             }
-            composable("advancedparams") { AdvancedParametersScreen(navController) }
-            composable("actionEdit") { ActionEditorScreen(navController) }
+            page("advancedparams") { AdvancedParametersScreen(navController) }
+            page("actionEdit") { ActionEditorScreen(navController) }
             SettingsMenus.forEach { menu ->
-                if(menu.registerNavPath) composable(menu.navPath) { UserSettingsMenuScreen(menu) }
+                if(menu.registerNavPath) page(menu.navPath) { UserSettingsMenuScreen(menu) }
             }
-            composable("keyboardAndTyping") { KeyboardAndTypingScreen(navController) }
-            composable("resize") { ResizeScreen(navController) }
-            composable("themes") { ThemeScreen(navController) }
-            composable("developer") { DeveloperScreen(navController) }
-            composable("devtextedit") { DevEditTextVariationsScreen(navController) }
-            composable("devbuggytextedit") { BuggyTextEditVariations(navController) }
-            composable("devlayouts") { DevLayoutList(navController) }
-            composable("devlayouteditor") { DevLayoutEditor(navController) }
-            composable("devtheme") { DevThemeImportScreen(navController) }
-            composable("dynamicpalette") { DevPaletteScreen(navController) }
-            composable("devkeyboard") { DevKeyboardScreen(navController) }
-            composable("blacklist") { BlacklistScreen(navController) }
-            composable("aiApps") { org.futo.inputmethod.latin.uix.settings.pages.AiAppsScreen(navController) }
-            composable(org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.NAV_PATH) { org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettingsScreen(navController) }
-            composable(org.futo.inputmethod.latin.uix.settings.pages.ABOUT_NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.AboutScreen(navController) } // Slate
-            composable(org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateScreen(navController) }
-            composable("payment") { PaymentScreen(navController) { navController.navigateUp() } }
-            composable("paid") { PaymentThankYouScreen { navController.navigateUp() } }
-            composable("credits") { CreditsScreen(navController) }
-            composable("exportingcfg") { ExportingMenu(navController) }
-            composable("kasroz") { KASROZMenu() }
+            page("keyboardAndTyping") { KeyboardAndTypingScreen(navController) }
+            page("resize") { ResizeScreen(navController) }
+            page("themes") { ThemeScreen(navController) }
+            page("developer") { DeveloperScreen(navController) }
+            page("devtextedit") { DevEditTextVariationsScreen(navController) }
+            page("devbuggytextedit") { BuggyTextEditVariations(navController) }
+            page("devlayouts") { DevLayoutList(navController) }
+            page("devlayouteditor") { DevLayoutEditor(navController) }
+            page("devtheme") { DevThemeImportScreen(navController) }
+            page("dynamicpalette") { DevPaletteScreen(navController) }
+            page("devkeyboard") { DevKeyboardScreen(navController) }
+            page("blacklist") { BlacklistScreen(navController) }
+            page("aiApps") { org.futo.inputmethod.latin.uix.settings.pages.AiAppsScreen(navController) }
+            page(org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettings.NAV_PATH) { org.futo.inputmethod.latin.uix.actions.gif.GifStickerSettingsScreen(navController) }
+            page(org.futo.inputmethod.latin.uix.settings.pages.ABOUT_NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.AboutScreen(navController) } // Slate
+            page(org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.NAV_PATH) { org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateScreen(navController) }
+            page("payment") { PaymentScreen(navController) { navController.navigateUp() } }
+            page("paid") { PaymentThankYouScreen { navController.navigateUp() } }
+            page("credits") { CreditsScreen(navController) }
+            page("exportingcfg") { ExportingMenu(navController) }
+            page("kasroz") { KASROZMenu() }
             dialog("update") {
                 UpdateDialog(navController = navController)
             }

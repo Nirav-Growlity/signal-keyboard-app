@@ -29,16 +29,24 @@ fun SetupOrMain(inputMethodEnabled: Boolean, inputMethodSelected: Boolean, doubl
         }
     }
 
-    if (!inputMethodEnabled) {
-        SetupEnableIME()
-    } else if (needsToShowDirectBootWarning()) {
-        SetupDirectBootWarning()
-    } else if (!inputMethodSelected) {
-        SetupChangeDefaultIME(doublePackage)
-    } else {
-        main()
+    val step = when {
+        !inputMethodEnabled -> SetupStep.Enable
+        needsToShowDirectBootWarning() -> SetupStep.DirectBoot
+        !inputMethodSelected -> SetupStep.ChooseKeyboard
+        else -> SetupStep.Main
+    }
+    // Slate: steps (and setup -> settings) fade through instead of cutting
+    SlateStepSwitcher(step) {
+        when (it) {
+            SetupStep.Enable -> SetupEnableIME()
+            SetupStep.DirectBoot -> SetupDirectBootWarning()
+            SetupStep.ChooseKeyboard -> SetupChangeDefaultIME(doublePackage)
+            SetupStep.Main -> main()
+        }
     }
 }
+
+private enum class SetupStep { Enable, DirectBoot, ChooseKeyboard, Main }
 
 /** Elements at the bottom of the settings list sometimes become uninteractable due to gesture
  *  navigation present on the user's device, some spacing at the bottom should fix it. */

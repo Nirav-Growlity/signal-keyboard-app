@@ -231,18 +231,9 @@ fun slateWindowBackground(context: Context): Int? {
 @Composable fun slateBodyStyle() = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.sp)
 
 // ---------------------------------------------------------------------------------------------
-// Navigation motion: Material shared axis X (slide 30dp + fade, 300ms, emphasized easing)
+// Motion easing (Material emphasized decelerate). Page motion is in SlateNavMotion.kt.
 
 internal val EmphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private const val SlateNavDuration = 300
-
-fun slateEnter(shiftPx: Int, forward: Boolean): EnterTransition =
-    slideInHorizontally(tween(SlateNavDuration, easing = EmphasizedEasing)) { if (forward) shiftPx else -shiftPx } +
-            fadeIn(tween(210, delayMillis = 90, easing = LinearOutSlowInEasing))
-
-fun slateExit(shiftPx: Int, forward: Boolean): ExitTransition =
-    slideOutHorizontally(tween(SlateNavDuration, easing = EmphasizedEasing)) { if (forward) -shiftPx else shiftPx } +
-            fadeOut(tween(90, easing = FastOutLinearInEasing))
 
 // ---------------------------------------------------------------------------------------------
 // Keycaps: a card with a flat, darker bottom lip (an offset solid edge, not a blurred shadow)

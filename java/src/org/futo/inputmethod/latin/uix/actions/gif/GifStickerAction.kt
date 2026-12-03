@@ -85,6 +85,7 @@ import org.futo.inputmethod.latin.uix.getSetting
 import org.futo.inputmethod.latin.uix.isDirectBootUnlocked
 import org.futo.inputmethod.latin.uix.settings.SettingsActivity
 import org.futo.inputmethod.latin.uix.settings.useDataStoreValue
+import org.futo.inputmethod.latin.uix.settings.slateEnterFrom
 
 private enum class PanelTab(val label: String) {
     Gifs("GIFs"),
@@ -171,6 +172,10 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
     private val notice = mutableStateOf<String?>(null)
     private val sendingKey = mutableStateOf<String?>(null)
     private val kitchenSelected = mutableStateOf<Int?>(null)
+    /** Set by the Kitchen back button so the emoji list slides back in from the left. */
+    private var kitchenReturning = false
+    /** The tab drawn last, so a new tab slides in from the side it sits on. */
+    private var shownTab: PanelTab? = null
 
     private val gifFeed = KlipyFeed(KlipyKind.Gifs, scope, context)
     private val stickerFeed = KlipyFeed(KlipyKind.Stickers, scope, context)
@@ -331,7 +336,15 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
                 )
             }
 
-            Box(Modifier.fillMaxWidth().weight(1.0f)) {
+            val fromTab = shownTab
+            shownTab = currentTab
+            Box(
+                Modifier.fillMaxWidth().weight(1.0f).slateEnterFrom(
+                    currentTab,
+                    fromEnd = fromTab == null || currentTab.ordinal > fromTab.ordinal,
+                    enabled = fromTab != null && fromTab != currentTab
+                )
+            ) {
                 when {
                     currentTab == PanelTab.Kitchen -> KitchenTab()
                     !unlocked -> CenteredMessage("Unlock your device to use GIFs and stickers.")
@@ -490,11 +503,12 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
         val selected = kitchenSelected.value
         if (selected == null) {
             val gridState = rememberLazyGridState()
+            val cameBack = remember { kitchenReturning.also { kitchenReturning = false } }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(48.dp),
                 state = gridState,
                 contentPadding = PaddingValues(4.dp),
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().slateEnterFrom(Unit, fromEnd = false, enabled = cameBack)
             ) {
                 item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
                     Text(
@@ -519,9 +533,9 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
             val combos by produceState<List<EmojiKitchenData.Combination>?>(null, selected) {
                 value = withContext(Dispatchers.Default) { kitchen.combinationsFor(selected) }
             }
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().slateEnterFrom(selected, fromEnd = true)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { kitchenSelected.value = null }) {
+                    IconButton(onClick = { kitchenReturning = true; kitchenSelected.value = null }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to emojis")
                     }
                     Text(kitchen.emojis[selected], fontSize = 24.sp)

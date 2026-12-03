@@ -136,6 +136,7 @@ import org.futo.inputmethod.latin.uix.settings.DataStoreCacheProvider
 import org.futo.inputmethod.latin.uix.settings.pages.ActionBarDisplayedSetting
 import org.futo.inputmethod.latin.uix.settings.pages.InlineAutofillSetting
 import org.futo.inputmethod.latin.uix.settings.useDataStore
+import org.futo.inputmethod.latin.uix.settings.slateEnterFrom
 import org.futo.inputmethod.latin.uix.theme.KeyboardSurfaceShaderBackground
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.latin.uix.theme.UixThemeAuto
@@ -775,6 +776,9 @@ class UixManager(private val latinIME: LatinIME) {
             ))
     }
 
+    /** Set when a panel that replaced the keyboard closes; the keyboard then animates back in once. */
+    private var keyboardReturnsFromPanel = false
+
     private fun returnBackToMainKeyboardViewFromAction(allowSkipClosing: Boolean): Boolean {
         if(currWindowActionWindow.value == null) return true
 
@@ -786,6 +790,8 @@ class UixManager(private val latinIME: LatinIME) {
             return false
         }
 
+        // Slate: the keyboard slides back in only when the panel had replaced it
+        keyboardReturnsFromPanel = mainKeyboardHidden.value
         currWindowAction.value = null
         currWindowActionWindow.value = null
 
@@ -1293,15 +1299,29 @@ class UixManager(private val latinIME: LatinIME) {
                                 && (quickClipState.value == null || inlineStuffHiddenByTyping.value)
                                 && currentNotice.value == null
                                 && (inlineSuggestions.value.isEmpty() || inlineStuffHiddenByTyping.value)
+                    // Slate: a panel that replaces the keyboard comes in from the right; on back,
+                    // the keyboard comes in from the left. Enter-only (graphicsLayer), so a closed
+                    // panel is never drawn again and the keyboard height doesn't change.
+                    val slateMotion = org.futo.inputmethod.latin.uix.settings.usesGboardSettings()
                     when {
-                        currWindowActionWindow.value != null -> ActionViewWithHeader(
-                            currWindowActionWindow.value!!,
-                            needToUseExpandableSuggestionUi
-                        )
+                        currWindowActionWindow.value != null -> {
+                            val window = currWindowActionWindow.value!!
+                            Box(Modifier.slateEnterFrom(window, fromEnd = true, enabled = slateMotion && !window.onlyShowAboveKeyboard)) {
+                                ActionViewWithHeader(
+                                    window,
+                                    needToUseExpandableSuggestionUi
+                                )
+                            }
+                        }
 
-                        else -> MainKeyboardViewWithActionBar(
-                            needToUseExpandableSuggestionUi
-                        )
+                        else -> {
+                            val animateIn = remember { keyboardReturnsFromPanel.also { keyboardReturnsFromPanel = false } }
+                            Box(Modifier.slateEnterFrom(Unit, fromEnd = false, enabled = slateMotion && animateIn)) {
+                                MainKeyboardViewWithActionBar(
+                                    needToUseExpandableSuggestionUi
+                                )
+                            }
+                        }
                     }
 
                     if(!needToUseExpandableSuggestionUi) {
