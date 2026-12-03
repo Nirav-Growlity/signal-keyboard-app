@@ -20,7 +20,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOut
 import androidx.compose.animation.slideOutHorizontally
@@ -102,11 +101,11 @@ class SlateNavMotion(
     // The gesture timeline is scrubbed by the finger, so it is linear apart from the shrink.
     private fun dir(edge: Int) = if (edge == BackEventCompat.EDGE_RIGHT) -1 else 1
 
-    fun gestureEnter(edge: Int): EnterTransition {
-        val d = dir(edge)
-        return slideIn(tween(GestureMs, easing = LinearEasing)) { IntOffset(-d * it.width / Parallax, 0) } +
-                fadeIn(tween(GestureMs, easing = LinearEasing), initialAlpha = dim)
-    }
+    // The page underneath stays in place (sliding it would show the backdrop around the shrunken
+    // page) and only brightens.
+    @Suppress("UNUSED_PARAMETER")
+    fun gestureEnter(edge: Int): EnterTransition =
+        fadeIn(tween(GestureMs, easing = LinearEasing), initialAlpha = dim)
 
     fun gestureExit(edge: Int): ExitTransition {
         val d = dir(edge)
@@ -122,7 +121,7 @@ class SlateNavMotion(
             keyframes {
                 durationMillis = GestureMs
                 IntOffset.Zero at 0 using FastOutSlowInEasing
-                IntOffset(nudge, 0) at ShrinkMs using LinearOutSlowInEasing
+                IntOffset(nudge, 0) at ShrinkMs using LinearEasing
             }
         ) { IntOffset(d * it.width, 0) }
     }
@@ -157,8 +156,6 @@ fun Modifier.slateNavBackdrop(motion: SlateNavMotion?): Modifier =
 fun legacyGestureEnter(): EnterTransition = fadeIn(androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 1600f))
 fun legacyGestureExit(): ExitTransition = scaleOut(targetScale = 0.7f)
 
-private class CornerLatch { var on = false }
-
 /**
  * A page in a Slate NavHost: gives it an opaque page background (pages slide over each other) and
  * rounds its corners while it is the page going away on back.
@@ -167,12 +164,6 @@ private class CornerLatch { var on = false }
 fun AnimatedContentScope.SlatePage(entry: NavBackStackEntry, content: @Composable () -> Unit) {
     val motion = LocalSlateNavMotion.current ?: return content()
     val t = transition
-    val latch = remember { CornerLatch() }
-    if (t.targetState == EnterExitState.PostExit) {
-        if (motion.isTopLeaving(entry)) latch.on = true
-    } else if (t.currentState == EnterExitState.Visible) {
-        latch.on = false // a cancelled back gesture
-    }
     val corner by t.animateFloat(
         transitionSpec = {
             keyframes {
@@ -188,7 +179,10 @@ fun AnimatedContentScope.SlatePage(entry: NavBackStackEntry, content: @Composabl
         Modifier
             .fillMaxSize()
             .graphicsLayer {
-                val r = if (latch.on) corner * motion.cornerPx else 0f
+                // Read here (not in composition) so the layer updates as soon as the back starts.
+                // A cancelled gesture sets the target back to Visible, which squares the corners.
+                val topLeaving = t.targetState == EnterExitState.PostExit && motion.isTopLeaving(entry)
+                val r = if (topLeaving) corner * motion.cornerPx else 0f
                 if (r > 0.5f) {
                     shape = RoundedCornerShape(r)
                     clip = true
