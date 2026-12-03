@@ -109,6 +109,7 @@ import kotlin.math.pow
 
 @Composable
 fun ScreenTitle(title: String, showBack: Boolean = false, navController: NavHostController? = LocalNavController.current ?: rememberNavController()) {
+    if(slateActive()) return if(showBack) SlatePageHeader(title, true, navController) else SlateSectionHeader(title) // Slate
     if(usesGboardSettings()) return SignalScreenTitle(title, showBack, navController) // Signal Keyboard
 
     val rowModifier = if(showBack) {
@@ -149,6 +150,7 @@ fun ScreenTitleWithIcon(title: String, painter: Painter) {
 @Composable
 @Preview
 fun Tip(text: String = "This is an example tip") {
+    if(slateActive()) return SlateTip(text, warning = false) // Slate
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier
             .fillMaxWidth()
@@ -166,6 +168,7 @@ fun Tip(text: String = "This is an example tip") {
 @Composable
 @Preview
 fun WarningTip(text: String = "This is an example tip") {
+    if(slateActive()) return SlateTip(text, warning = true) // Slate
     Surface(
         color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier
             .fillMaxWidth()
@@ -216,6 +219,8 @@ fun SettingItem(
     onSubmenuNavigate: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    if(slateActive()) return SlateSettingItem(title, modifier, subtitle, onClick, icon, disabled, subcontent, compact, onSubmenuNavigate, content) // Slate
+
     val textColor = when(LocalContentColor.current) {
         MaterialTheme.colorScheme.onPrimary,
         MaterialTheme.colorScheme.onSecondary,
@@ -349,6 +354,7 @@ fun SettingToggleRaw(
     onSubmenuNavigate: (() -> Unit)? = null,
     compact: Boolean = false,
 ) {
+    val slateIcon = slateWrapIcon(icon) // Slate: tonal circle
     SettingItem(
         title = title,
         subtitle = subtitle,
@@ -357,7 +363,7 @@ fun SettingToggleRaw(
                 setValue(!enabled)
             }
         },
-        icon = icon,
+        icon = slateIcon,
         modifier = Modifier.let {
             if(onSubmenuNavigate == null) {
                 it.clearAndSetSemantics {
@@ -372,6 +378,11 @@ fun SettingToggleRaw(
         onSubmenuNavigate = onSubmenuNavigate,
         compact = compact
     ) {
+        if(slateActive()) SlateSwitch(checked = enabled, onCheckedChange = { // Slate: check icon in the thumb
+            if (!disabled) {
+                setValue(!enabled)
+            }
+        }, enabled = !disabled) else
         Switch(checked = enabled, onCheckedChange = {
             if (!disabled) {
                 setValue(!enabled)
@@ -453,7 +464,7 @@ fun<T> SettingRadio(
     subcontent: List<@Composable () -> Unit>? = null,
 ) {
     ScreenTitle(title, showBack = false)
-    Column {
+    SlateFlatColumn { // Slate: rows join one card group
         options.zip(optionNames).forEachIndexed { i, it ->
             SettingItem(title = it.second, onClick = { setting.setValue(it.first) }, icon = {
                 RadioButton(selected = setting.value == it.first, onClick = null)
@@ -481,6 +492,7 @@ fun<T: Number> SettingSliderForDataStoreItem(
     subtitle: String? = null,
     steps: Int = 0,
 ) {
+    if(slateActive()) return SlateSliderItem(title, item, default, range, transform, indicator, hardRange, power, subtitle, steps) // Slate
     val context = LocalContext.current
 
     val (value, setValue) = item
@@ -636,6 +648,7 @@ fun SettingSliderSharedPrefsInt(
 
 @Composable
 fun ScrollableList(modifier: Modifier = Modifier, spacing: Dp = 0.dp, horizontalAlignment: Alignment.Horizontal = Alignment.Start, content: @Composable () -> Unit) {
+    if(slateActive()) return SlateScrollableList(modifier, spacing, horizontalAlignment, content) // Slate
     val scrollState = rememberScrollState()
 
     Column(
@@ -672,6 +685,7 @@ enum class NavigationItemStyle {
 
 @Composable
 fun NavigationItem(title: String, style: NavigationItemStyle, navigate: () -> Unit, icon: Painter? = null, subtitle: String? = null, compact: Boolean = false) {
+    if(slateActive()) return SlateNavigationItem(title, style, navigate, icon, subtitle, compact) // Slate
     SettingItem(
         title = title,
         subtitle = subtitle,
@@ -735,6 +749,8 @@ fun SettingTextField(title: String, placeholder: String, field: SettingsKey<Stri
     LaunchedEffect(textFieldValue.value) {
         personalDict.setValue(textFieldValue.value)
     }
+
+    if(slateActive()) return SlateTextField(title, placeholder, textFieldValue.value) { textFieldValue.value = it } // Slate
 
     ScreenTitle(title)
 
@@ -996,6 +1012,12 @@ fun PrimarySettingToggleDataStoreItem(
     dataStoreItem: DataStoreItem<Boolean>,
 ) {
     val (enabled, setValue) = dataStoreItem
+
+    if(slateActive()) return SlatePrimaryToggle(title, enabled, { setValue(it) }, Modifier.clearAndSetSemantics { // Slate
+        this.text = AnnotatedString(title)
+        this.role = Role.Switch
+        this.toggleableState = ToggleableState(enabled)
+    })
 
     Box(Modifier.padding(24.dp)) {
         Surface(

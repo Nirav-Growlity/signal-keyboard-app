@@ -4,5 +4,22 @@
     <string name="signal_theme_material" translatable="false">Material You</string>
     <!-- App, keyboard and settings-title name for the signal flavor, so it can't be confused with
          the official FUTO Keyboard when both are installed. Labels only: no settings keys change. -->
-    <string name="signal_app_name" translatable="false">Signal Keyboard</string>
+    <string name="signal_app_name" translatable="false">Slate</string>
+
+    <!-- Slate: About page (license notice required by the FUTO Source First License) -->
+    <string name="slate_about_title" translatable="false">About</string>
+    <string name="slate_about_subtitle" translatable="false">Version, license and credits</string>
+    <string name="slate_about_version" translatable="false">Version</string>
+    <string name="slate_about_modified_notice" translatable="false">Slate is a modified version of FUTO Keyboard by FUTO Holdings, Inc.</string>
+    <string name="slate_about_modified_notice_2" translatable="false">It is distributed under the FUTO Source First License 1.1-kb and is not affiliated with or endorsed by FUTO. FUTO\'s copyright notices, credits and payment option are kept unchanged.</string>
+    <string name="slate_about_credits" translatable="false">Credits &amp; licenses</string>
+    <string name="slate_about_credits_subtitle" translatable="false">FUTO Keyboard contributors and third-party code</string>
+    <string name="slate_about_license" translatable="false">FUTO Source First License 1.1-kb</string>
+    <string name="slate_about_license_subtitle" translatable="false">The license this app is distributed under</string>
+    <string name="slate_about_source" translatable="false">Original FUTO Keyboard</string>
+    <string name="slate_about_source_subtitle" translatable="false">Source code by FUTO Holdings, Inc.</string>
+    <string name="slate_about_pay" translatable="false">Pay for FUTO Keyboard</string>
+    <string name="slate_about_pay_subtitle" translatable="false">Support the developers of the original app</string>
+    <string name="slate_about_font" translatable="false">Slate Sans font</string>
+    <string name="slate_about_font_subtitle" translatable="false">Based on Google Sans Flex, SIL Open Font License 1.1</string>
 </resources>
