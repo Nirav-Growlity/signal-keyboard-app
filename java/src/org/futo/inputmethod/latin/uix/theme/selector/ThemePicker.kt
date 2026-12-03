@@ -276,7 +276,7 @@ fun AddCustomThemeButton(short: Boolean = false, onClick: () -> Unit = { }) {
             .width(172.dp)
             .height(if(short) 64.dp else 128.dp ),
         onClick = { onClick() },
-        color = currColors.surfaceVariant,
+        color = if(inSlateKeyboardPanel()) org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current.keyboardContainer else currColors.surfaceVariant, // Slate: key-colored tile in the keyboard panel
         shape = keyboardShape
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -306,7 +306,7 @@ fun VisitThemeStoreButton(short: Boolean = false) {
         onClick = {
             context.openURI("https://keyboard.futo.tech/themes", true)
         },
-        color = currColors.surfaceVariant,
+        color = if(inSlateKeyboardPanel()) org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current.keyboardContainer else currColors.surfaceVariant, // Slate: key-colored tile in the keyboard panel
         shape = keyboardShape
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -362,7 +362,7 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
                 }
             ) {
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    ScreenTitle(stringResource(R.string.theme_settings_custom_themes))
+                    PickerHeading(stringResource(R.string.theme_settings_custom_themes))
                 }
 
                 items(customThemes.size) {
@@ -388,7 +388,7 @@ fun ThemePicker(onDeleteCustomTheme: (String) -> Unit, onCustomTheme: () -> Unit
 
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) { }
                 item(span = { GridItemSpan(maxCurrentLineSpan) }) {
-                    ScreenTitle(stringResource(R.string.theme_settings_default_themes))
+                    PickerHeading(stringResource(R.string.theme_settings_default_themes))
                 }
                 items(assetThemes) { name ->
                     ZipThemePreview(name, isSelected = currentTheme == name.toSetting(), modifier = Modifier, onLongClick = {}) {
@@ -452,5 +452,25 @@ private fun ThemePickerPreview() {
                 ThemePicker({},{})
             }
         }
+    }
+}
+
+/** Slate: the picker inside the keyboard (not the settings page), where page titles are far too big. */
+@Composable
+private fun inSlateKeyboardPanel(): Boolean =
+    org.futo.inputmethod.latin.uix.settings.usesGboardSettings() && !org.futo.inputmethod.latin.uix.settings.slateActive()
+
+/** Slate: a small section label in the keyboard panel; the usual title elsewhere. */
+@Composable
+private fun PickerHeading(title: String) {
+    if(inSlateKeyboardPanel()) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current.onSurfaceVariant,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 2.dp)
+        )
+    } else {
+        ScreenTitle(title)
     }
 }

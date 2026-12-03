@@ -898,7 +898,7 @@ internal fun SlateSettingItem(
  * a row with nothing on the right keeps a symmetric 16dp end margin (e.g. dropdown rows).
  */
 @Composable
-private fun SlateTrailingSlot(content: @Composable () -> Unit) {
+private fun SlateTrailingSlot(content: @Composable BoxScope.() -> Unit) {
     Layout(content = { Box(contentAlignment = Alignment.Center) { content() } }) { measurables, constraints ->
         val p = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
         val start = 12.dp.roundToPx()

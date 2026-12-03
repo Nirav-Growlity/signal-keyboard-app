@@ -1,5 +1,6 @@
 package org.futo.inputmethod.latin.uix.actions
 
+import org.futo.inputmethod.latin.uix.settings.slateKeycap // Slate
 import android.view.KeyEvent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
@@ -144,6 +145,29 @@ fun ActionKey(
     color: Color = MaterialTheme.colorScheme.primary,
     contents: @Composable () -> Unit
 ) {
+    // Slate: in a theme with key lips the editor keys are keycaps in the key color (coral stays for Enter)
+    val scheme = org.futo.inputmethod.latin.uix.LocalKeyboardScheme.current
+    val advanced = scheme.extended.advancedThemeOptions
+    val lip = advanced.keyLip
+    if(lip != null) {
+        val ink = scheme.onKeyboardContainer
+        androidx.compose.foundation.layout.Box(
+            modifier = modifier
+                .padding(4.dp)
+                .slateKeycap(scheme.keyboardContainer, advanced.keyLipColor ?: Color.Black.copy(alpha = 0.3f), radius = 10.dp, lip = lip)
+                .repeatablyClickableAction(
+                    repeatable = repeatable,
+                    onTrigger = { onTrigger() }
+                ),
+            contentAlignment = androidx.compose.ui.Alignment.Center,
+            propagateMinConstraints = true // like Surface: the icon canvases fill the key
+        ) {
+            MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(onPrimary = ink, onPrimaryContainer = ink)) {
+                contents()
+            }
+        }
+        return
+    }
     Surface(
         modifier = modifier
             .padding(4.dp)
