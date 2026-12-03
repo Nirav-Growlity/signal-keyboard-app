@@ -262,9 +262,13 @@ object SelfUpdater {
         data class NotInstalled(val build: Int) : InstallOutcome
     }
 
-    /** Called when Android's installer is opened for [build]. */
+    /**
+     * Called just before Android's installer is opened for [build]. Written with commit(), not apply():
+     * tapping Update kills this app straight away, and an apply() write was lost then (seen on Android 17),
+     * so the new version couldn't say "Updated to build N". Call it off the main thread.
+     */
     fun markInstallStarted(context: Context, build: Int) {
-        prefs(context)?.edit()?.putInt("pendingBuild", build)?.putLong("pendingAt", System.currentTimeMillis())?.apply()
+        prefs(context)?.edit()?.putInt("pendingBuild", build)?.putLong("pendingAt", System.currentTimeMillis())?.commit()
     }
 
     /** Forgets the install attempt, so its card isn't shown again. */
@@ -505,8 +509,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
 
     fun openInstaller(release: SelfUpdater.Release, apk: File) {
         state = try {
-            SelfUpdater.openInstaller(context, apk)
-            SelfUpdater.markInstallStarted(context, release.versionCode)
+            SelfUpdater.openInstaller(context, apk) // the install attempt was saved when the download finished
             UpdateState.ReadyToInstall(release, apk)
         } catch (e: Throwable) {
             UpdateState.Failed("Couldn't open Android's installer: ${e.message ?: e.javaClass.simpleName}")
@@ -524,7 +527,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                 val apk = withContext(Dispatchers.IO) {
                     SelfUpdater.download(context, release) { p ->
                         scope.launch { if (state is UpdateState.Downloading) state = UpdateState.Downloading(release, p) }
-                    }
+                    }.also { SelfUpdater.markInstallStarted(context, release.versionCode) }
                 }
                 openInstaller(release, apk)
             } catch (e: Throwable) {
