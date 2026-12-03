@@ -80,6 +80,7 @@ import org.futo.inputmethod.updates.openURI
 @Composable
 fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit = { }) {
     if(theme == DynamicSystemTheme) return DynamicThemePreview(isSelected, onClick)
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings() && theme.key == org.futo.inputmethod.latin.uix.theme.presets.SlateAutoTheme.key) return SlateAutoThemeTile(overrideName ?: stringResource(theme.name), isSelected, modifier, onClick) // Slate
 
     val context = LocalContext.current
     val colors = remember(theme) { theme.obtainColors(context) }
@@ -97,6 +98,7 @@ fun ThemePreview(theme: ThemeOption, isSelected: Boolean = false, overrideName: 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, isSelected: Boolean = false, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit = { }) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return SlateThemeTile(colors, name, isSelected, modifier, onLongClick, onClick) // Slate
     val currColors = MaterialTheme.colorScheme
 
     val borderWidth = if (isSelected) {
@@ -116,7 +118,7 @@ fun ThemePreview(colors: KeyboardColorScheme, name: String, loading: Boolean, is
     val spacebarColor = colors.keyboardContainer
     val actionColor = colors.primary
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = RoundedCornerShape(if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) 14.dp else 8.dp) // Slate
 
     val previewModifier = if(LocalInspectionMode.current) {
         modifier.width(172.dp)
@@ -266,7 +268,7 @@ fun DynamicThemePreview(isSelected: Boolean = false, onClick: () -> Unit = { }) 
 fun AddCustomThemeButton(short: Boolean = false, onClick: () -> Unit = { }) {
     val currColors = MaterialTheme.colorScheme
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = RoundedCornerShape(if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) 14.dp else 8.dp) // Slate
 
     Surface(
         modifier = Modifier
@@ -294,7 +296,7 @@ fun VisitThemeStoreButton(short: Boolean = false) {
     val context = LocalContext.current
     val currColors = MaterialTheme.colorScheme
 
-    val keyboardShape = RoundedCornerShape(8.dp)
+    val keyboardShape = RoundedCornerShape(if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) 14.dp else 8.dp) // Slate
 
     Surface(
         modifier = Modifier
