@@ -22,28 +22,85 @@ Only labels changed: package, IME component name, settings keys, signing and `Se
   source and the credits, the version (tap it 7 times for developer settings, as in FUTO's Help menu)
   and the update check.
 
-## Settings design system (Material 3 Expressive, Android 16 style)
-All in `settings/SignalSettingsStyle.kt`; upstream files only get one-line hooks marked `// Slate`.
-Active in the `signal` flavor (or with a theme that sets `AdvancedThemeOptions.gboardSettings`), and only
-inside the settings navigator (`LocalSlateSettings`), so keyboard panels keep their look.
-- `ScrollableList` becomes a segmented card list under a pinned top bar: round tonal back button, large
-  title that collapses into the bar on scroll. Rows placed directly in the list draw themselves as cards
-  and consecutive rows join one group (24dp outer / 6dp inner corners, 2dp gaps); section titles
-  (`ScreenTitle(showBack = false)`), tips and spacers split groups. `UserSettingsMenu.render()` uses it too.
-- Rows (`SettingItem`, `NavigationItem`, toggles, radio lists): icons in tonal circles, 18sp title /
-  14sp subtitle, switches with a check icon in the thumb. Sliders are cards with the value in a tappable
-  pill. `Tip`/`WarningTip` are tonal cards with an icon. `SettingTextField` is an outlined field.
-- Theme (`SlateSettingsTheme`, hooked into `UixThemeAuto`): Material You colors as before, a tinted page
-  background with white/raised cards, rounder `Shapes`, and Material typography in **Slate Sans**.
-- Slate Sans = [Google Sans Flex](https://github.com/googlefonts/googlesans-flex) (SIL Open Font License
-  1.1, no reserved font names) pinned to its default axes except weight, cut to Latin and renamed
-  (`java/signal/res/font/slate_sans.ttf`, ~245 KB; license text in `java/signal/assets/licenses/` and
-  on the About page). Only settings text uses it; keyboard key labels keep their font. Pages that still
-  use the custom `theme/Type.kt` styles keep the system font until part 2 moves them over.
-- Navigation: Material shared-axis X (30dp slide + fade, 300ms, emphasized easing) on every settings
-  screen, including the predictive back gesture (`SettingsNavigator.kt`).
-- Part 2 (not done here): custom-layout pages (Languages, theme picker/editor, model manager, personal
-  dictionary, Payment, Credits, self-update, setup) and keyboard panels.
+## Slate design system (redesign part 2, 2026-12-03)
+Slate is its own product look, not FUTO's and not stock Material You. Settings code lives in
+`settings/SignalSettingsStyle.kt` and `theme/SlatePalette.kt`. Pages and panels with their own layout
+get a `Slate*.kt` file next to them. Upstream files only get one-line hooks marked `// Slate`.
+The look is active in the `signal` flavor, or with a theme that sets `AdvancedThemeOptions.gboardSettings`.
+
+**Palette.** Fixed colors, not wallpaper colors. Light or dark follows the system.
+
+| Role | Light | Dark |
+|---|---|---|
+| Page | Mist `#E9EEF4` | `#151B24` |
+| Card | Paper `#F8FAFC` | `#222B37` |
+| Card lip | `#C9D3DF` | `#0E131A` |
+| Text | Ink `#1C2430` | `#E9EEF4` |
+| Secondary text | `#56647A` | `#9AA8BC` |
+
+- Light secondary text is Slate `#5F6E85` darkened for AA contrast: 5.1:1 on Mist.
+- Coral `#FB7A4B` (lip: Coral deep `#C2410C`) is the only accent.
+- Text on coral is always Ink, never white (5.9:1).
+- Coral used as text on light pages is `#B83A0A` (4.9:1).
+
+**Keycap rows.** Every row is a card with:
+- 16dp corners and a flat 3dp bottom lip in the lip color;
+- 6dp between rows and 18dp between groups;
+- an optional sentence-case section label in the secondary color.
+
+In lazy lists each row draws its own keycap (`SlateCardMode.Lazy`).
+
+**Controls.**
+- Round 40dp icon buttons with a 2dp lip.
+- Primary buttons are coral keycaps: 14dp corners, coral-deep lip, Ink text.
+- Icons are plain 22dp outline glyphs, with no tonal circles.
+- Switch: custom track with a white thumb that slides.
+- Slider: thin track with a coral thumb.
+- Text fields: 14dp keycap fields.
+- Tips: keycap cards with an outline info or warning icon.
+
+**Type.** Slate Sans, which is [Google Sans Flex](https://github.com/googlefonts/googlesans-flex)
+(SIL OFL 1.1) cut to Latin.
+- File: `java/res/font/slate_sans.ttf`. License: `java/assets/licenses/slate_sans_OFL.txt`, also shown on About.
+- Page titles: 30-34sp, weight 650, negative tracking. Row titles: 16sp/500. Subtitles: 13.5sp.
+- `theme/Type.kt` takes its font family from `SlateTypeFamily` (one import alias). Pages built on those
+  styles get Slate Sans in the signal flavor and the system font elsewhere.
+- Keyboard key labels keep their own font.
+
+**Motion.** Shared-axis X navigation (unchanged) and the switch-thumb slide. No decorative animation.
+
+**Keyboard themes.** *Slate light*, *Slate dark* and *Slate auto* (follows the system) are in
+`theme/presets/SlateThemes.kt`.
+- Keys are card-colored with a 2.5dp lip, drawn only while key borders are on.
+- The Enter key is coral with an Ink glyph.
+- They use the Gboard-style action bar.
+- *Slate auto* is the default only while no theme has been saved; nothing writes it.
+
+**Pages covered.**
+- **Home:** mark, wordmark and round search button, the update banner as a coral keycap, a
+  "Try typing here" field, then grouped rows. Updates, About and Credits stay at the bottom.
+- **Generic settings pages:** typing, swipe, predictive text, voice, actions, misc, AI apps,
+  blacklist, advanced and developer pages, all through the shared rows.
+- **Search:** field in the bar, then section labels and keycap rows.
+- **Languages & models:** one keycap card per language. Add language and the layout pickers are restyled too.
+- **Personal dictionary.**
+- **Themes:** the picker shows mini-keyboard tiles with a coral ring and check when selected, also in the
+  in-keyboard theme panel. *Slate auto* has a split light/dark tile.
+- **Model manager.**
+- **Payment:** restyle only; text and function unchanged.
+- **Credits:** keycap sections with every name, copyright and license link.
+- **About:** the "modified version of FUTO Keyboard" notice is kept.
+- **Self-update.**
+- **GIF & sticker settings.**
+- **Setup:** two coral steps, "Turn on Slate" and "Choose Slate".
+
+**Keyboard panels.** These use the keyboard theme's own colors, so other themes still look right.
+- Action window bar with round keycap buttons.
+- The suggestion-bar notice becomes a pill with a coral dot.
+- More-actions tiles become keycaps.
+- The GIF panel gets coral pill tabs.
+- The selected emoji category gets a coral tint.
+- Clipboard entries get rounder cards with a lip-colored border.
 
 ## What is different
 - **AI suggestions only in chosen apps.** The transformer language model only runs while typing in apps
@@ -76,6 +133,16 @@ inside the settings navigator (`LocalSlateSettings`), so keyboard panels keep th
 - `java/signal/AndroidManifest.xml` (new): updater permissions, install receiver, FileProvider for the APK, and the "Slate" app/keyboard name (labels only)
 - `java/signal/res/` (new): Slate launcher icon, logo override, Slate Sans font, `strings-slate.xml` name overrides
   (the old blue `ic_launcher_background.xml` is gone)
+- Redesign part 2 (new files): `theme/SlatePalette.kt`, `theme/presets/SlateThemes.kt`, `uix/SlatePanels.kt`,
+  `settings/SlateSetup.kt`, `settings/pages/SlateHome.kt`, `SlateSearch.kt`, `SlateLanguages.kt`, `SlateCredits.kt`,
+  `theme/selector/SlateThemePreview.kt`, `java/res/values/strings-slate-themes.xml`,
+  `java/res/drawable/slate_mark.xml`, `slate_ic_keyboard.xml`, `slate_ic_palette.xml`. The font moved to `java/res/font/`.
+- Redesign part 2 (hooks): `Type.kt` (font alias), `AdvancedThemeOptions.kt` (`keyLip`, `keyLipColor`,
+  `actionKeyLipColor`), `BasicThemeProvider.kt` (key lips), `ThemeOptions.kt` (presets, new-install default),
+  `SignalMaterial.kt` (migration guard), `SettingsActivity.kt`, `Home.kt`, `Search.kt`, `Languages.kt`, `AddLanguage.kt`,
+  `PersonalDictionary.kt`, `ThemePicker.kt`, `ModelManage.kt`, `Payment.kt`, `Credits.kt`, `About.kt`,
+  `SelfUpdate.kt`, `Setup.kt`, `GifStickerSettings.kt`, `ActionTextEdit.kt`, `ActionBar.kt`, `MoreActions.kt`,
+  `EmojiAction.kt`, `GifStickerAction.kt`, `ClipboardHistoryAction.kt`
 - Redesign part 1: `settings/SignalSettingsStyle.kt`, `settings/pages/About.kt` (new), hooks in `Components.kt`,
   `UserSettings.kt`, `SettingsNavigator.kt`, `Home.kt`, `Help.kt`, `SettingsUtils.kt`, `theme/Theme.kt`;
   `java/res/values/strings-signal-ui.xml`, `java/res/drawable/slate_*.xml` (Material icons, Apache 2.0)
@@ -107,7 +174,8 @@ the imported model and dictionary, the personal dictionary and clipboard. When a
 - never rename or remove a settings key, clear data, or change the package name or signing key;
 - a one-time migration that writes a setting needs the user's explicit OK and a "done" flag so it runs
   only once (the only one: the switch to the Material You theme on 2026-12-02, which the owner asked for;
-  `migrateToSignalMaterialThemeOnce`, flag `signalGboardThemeApplied`).
+  `migrateToSignalMaterialThemeOnce`, flag `signalGboardThemeApplied`). Since part 2 it writes only for
+  users who had already saved a theme; anyone without one keeps reading the default (now *Slate auto*).
 
 The release workflow enforces part of this: `.github/scripts/settings_guard.py` fails the build if a
 settings key that existed in the last release is gone, and lists new code that writes settings. A key
