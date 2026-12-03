@@ -52,4 +52,8 @@ data class AdvancedThemeOptions(
     val hideNumberHints: Boolean = false,
     // gboardSettings: settings app uses a large-title top bar and grouped cards on the home screen.
     val gboardSettings: Boolean = false,
+    // Slate: keycap lip under each key (flat darker edge), and its colors for keys and the Enter key.
+    val keyLip: Dp? = null,
+    val keyLipColor: androidx.compose.ui.graphics.Color? = null,
+    val actionKeyLipColor: androidx.compose.ui.graphics.Color? = null,
 )

@@ -206,7 +206,11 @@ suspend fun migrateToSignalMaterialThemeOnce(context: Context) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             context.dataStore.edit { prefs ->
                 if (prefs[SignalThemeMigrated] != true) {
-                    prefs[org.futo.inputmethod.latin.uix.THEME_KEY.key] = SignalMaterialTheme.key
+                    // Slate: only switch phones that already have a theme saved. With no theme saved
+                    // (a new install) nothing is written, so the default theme (Slate auto) applies.
+                    if (!prefs[org.futo.inputmethod.latin.uix.THEME_KEY.key].isNullOrEmpty()) {
+                        prefs[org.futo.inputmethod.latin.uix.THEME_KEY.key] = SignalMaterialTheme.key
+                    }
                     prefs[SignalThemeMigrated] = true
                 }
             }

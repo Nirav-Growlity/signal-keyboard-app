@@ -431,7 +431,7 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
 
         val actionKeyRadius = advanced.actionKeyCornerRadius ?: (128.dp * roundness) // Signal Keyboard: theme can override
 
-        keyStyles = mapOf(
+        keyStyles = org.futo.inputmethod.latin.uix.theme.presets.slateKeyLips(context, advanced, keyBorders, mapOf( // Slate: keycap lips
             KeyVisualStyle.Action to if(expertMode) {
                 VisualStyleDescriptor(
                     backgroundDrawable = coloredRoundedRectangle(colorScheme.outline.copy(alpha = 0.1f).toArgb(), dp(actionKeyRadius)),
@@ -532,7 +532,7 @@ class BasicThemeProvider(val context: Context, val colorScheme: KeyboardColorSch
                     spaceCornerRadius
                 )
             }
-        )
+        )) // Slate
 
         keyBackground = keyStyles[KeyVisualStyle.Normal]!!.backgroundDrawable!!
 

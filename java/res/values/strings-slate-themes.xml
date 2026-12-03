@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slate: keyboard theme preset names (modified version of FUTO Keyboard) -->
+<resources>
+    <string name="slate_theme_light" translatable="false">Slate light</string>
+    <string name="slate_theme_dark" translatable="false">Slate dark</string>
+    <string name="slate_theme_auto" translatable="false">Slate auto</string>
+</resources>
