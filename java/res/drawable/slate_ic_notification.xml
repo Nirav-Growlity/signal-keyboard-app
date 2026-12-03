@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Slate: notification small icon. The app mark (three stacked keycaps) as flat white shapes; Android tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="52" android:viewportHeight="52">
+    <group android:translateX="-28" android:translateY="-23">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M37,55 h34 a7,7 0 0,1 7,7 v4 a7,7 0 0,1 -7,7 h-34 a7,7 0 0,1 -7,-7 v-4 a7,7 0 0,1 7,-7 z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M38.5,39 h31 a6.5,6.5 0 0,1 6.5,6.5 v0 a6.5,6.5 0 0,1 -6.5,6.5 h-31 a6.5,6.5 0 0,1 -6.5,-6.5 v-0 a6.5,6.5 0 0,1 6.5,-6.5 z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M40.5,25 h27 a5.5,5.5 0 0,1 5.5,5.5 v0 a5.5,5.5 0 0,1 -5.5,5.5 h-27 a5.5,5.5 0 0,1 -5.5,-5.5 v-0 a5.5,5.5 0 0,1 5.5,-5.5 z" />
+    </group>
+</vector>

@@ -285,12 +285,24 @@ object SelfUpdater {
         data class NotInstalled(val build: Int) : InstallOutcome
     }
 
-    /** Called when Android's installer is opened for [build]. */
+    /**
+     * Called just before Android's installer is opened for [build]. Written with commit(), not apply():
+     * tapping Update kills this app straight away, and an apply() write was lost then (seen on Android 17),
+     * so the new version couldn't say "Updated to build N". Call it off the main thread.
+     */
     fun markInstallStarted(context: Context, build: Int) {
-        prefs(context)?.edit()?.putInt("pendingBuild", build)?.putLong("pendingAt", System.currentTimeMillis())?.apply()
+        prefs(context)?.edit()?.putInt("pendingBuild", build)?.putLong("pendingAt", System.currentTimeMillis())?.commit()
     }
 
     /** Forgets the install attempt, so its card isn't shown again. */
+    @Volatile private var installedThisRun = false
+    @Volatile private var installedSeen = false
+
+    /** "Updated to build N" was acknowledged (OK); don't show it again. */
+    fun installedSeen() {
+        installedSeen = true
+    }
+
     fun forgetInstallAttempt(context: Context) {
         prefs(context)?.edit()?.remove("pendingBuild")?.remove("pendingAt")?.apply()
     }
@@ -302,12 +314,16 @@ object SelfUpdater {
      * normal "Update available" card shows instead). Reads a file, so call it off the main thread.
      */
     fun installOutcome(context: Context): InstallOutcome? {
+        // The "Updated" result is kept in memory until OK is tapped: on a fresh start the settings screen
+        // recreates itself once, and the first copy used to read (and clear) the file before it vanished.
+        if (installedThisRun) return if (installedSeen) null else InstallOutcome.Installed(BuildConfig.VERSION_CODE)
         val p = prefs(context) ?: return null
         val pending = p.getInt("pendingBuild", 0)
         return when {
             pending <= 0 -> null
             BuildConfig.VERSION_CODE >= pending -> {
                 forgetInstallAttempt(context)
+                installedThisRun = true
                 InstallOutcome.Installed(BuildConfig.VERSION_CODE)
             }
             !recent(p.getLong("pendingAt", 0), 24L * 60 * 60 * 1000) || p.getInt("latestBuild", 0) > pending -> {
@@ -379,7 +395,7 @@ object SelfUpdater {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.slate_ic_notification)
             .setContentTitle("${context.getString(R.string.signal_app_name)} update available")
             .setContentText("Build $build is ready. Tap to install it.")
             .setContentIntent(open)
@@ -455,7 +471,10 @@ fun SelfUpdateHomeBanner() {
             "Updated to build ${o.build}",
             "The update installed. Your settings were kept.",
             "OK"
-        ) { outcomeHidden = true }
+        ) {
+            outcomeHidden = true
+            SelfUpdater.installedSeen()
+        }
     }
 }
 
@@ -540,8 +559,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
 
     fun openInstaller(release: SelfUpdater.Release, apk: File) {
         state = try {
-            SelfUpdater.openInstaller(context, apk)
-            SelfUpdater.markInstallStarted(context, release.versionCode)
+            SelfUpdater.openInstaller(context, apk) // the install attempt was saved when the download finished
             UpdateState.ReadyToInstall(release, apk)
         } catch (e: Throwable) {
             UpdateState.Failed("Couldn't open Android's installer: ${e.message ?: e.javaClass.simpleName}")
@@ -559,7 +577,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                 val apk = withContext(Dispatchers.IO) {
                     SelfUpdater.download(context, release) { p ->
                         scope.launch { if (state is UpdateState.Downloading) state = UpdateState.Downloading(release, p) }
-                    }
+                    }.also { SelfUpdater.markInstallStarted(context, release.versionCode) }
                 }
                 openInstaller(release, apk)
             } catch (e: Throwable) {

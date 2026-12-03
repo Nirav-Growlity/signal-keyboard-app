@@ -231,7 +231,7 @@ class TrainingWorker(val context: Context, val parameters: WorkerParameters) : C
             .setContentTitle(title)
             .setTicker(title)
             .setContentText(progress)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.slate_ic_notification)
             .setOngoing(true)
             // Add the cancel action to the notification which can
             // be used to cancel the worker
