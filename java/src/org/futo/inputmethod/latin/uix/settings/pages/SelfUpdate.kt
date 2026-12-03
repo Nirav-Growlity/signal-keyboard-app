@@ -272,6 +272,14 @@ object SelfUpdater {
     }
 
     /** Forgets the install attempt, so its card isn't shown again. */
+    @Volatile private var installedThisRun = false
+    @Volatile private var installedSeen = false
+
+    /** "Updated to build N" was acknowledged (OK); don't show it again. */
+    fun installedSeen() {
+        installedSeen = true
+    }
+
     fun forgetInstallAttempt(context: Context) {
         prefs(context)?.edit()?.remove("pendingBuild")?.remove("pendingAt")?.apply()
     }
@@ -283,12 +291,16 @@ object SelfUpdater {
      * normal "Update available" card shows instead). Reads a file, so call it off the main thread.
      */
     fun installOutcome(context: Context): InstallOutcome? {
+        // The "Updated" result is kept in memory until OK is tapped: on a fresh start the settings screen
+        // recreates itself once, and the first copy used to read (and clear) the file before it vanished.
+        if (installedThisRun) return if (installedSeen) null else InstallOutcome.Installed(BuildConfig.VERSION_CODE)
         val p = prefs(context) ?: return null
         val pending = p.getInt("pendingBuild", 0)
         return when {
             pending <= 0 -> null
             BuildConfig.VERSION_CODE >= pending -> {
                 forgetInstallAttempt(context)
+                installedThisRun = true
                 InstallOutcome.Installed(BuildConfig.VERSION_CODE)
             }
             !recent(p.getLong("pendingAt", 0), 24L * 60 * 60 * 1000) || p.getInt("latestBuild", 0) > pending -> {
@@ -436,7 +448,10 @@ fun SelfUpdateHomeBanner() {
             "Updated to build ${o.build}",
             "The update installed. Your settings were kept.",
             "OK"
-        ) { outcomeHidden = true }
+        ) {
+            outcomeHidden = true
+            SelfUpdater.installedSeen()
+        }
     }
 }
 
