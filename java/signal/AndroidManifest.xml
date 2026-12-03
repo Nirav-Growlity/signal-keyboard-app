@@ -7,6 +7,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets the background update check wait for a network connection (JobScheduler requires it) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Named "Signal Keyboard" (app drawer, keyboard picker) so it isn't mistaken for the official
          FUTO Keyboard. Only labels change; the component names stay, so Android keeps it as the
