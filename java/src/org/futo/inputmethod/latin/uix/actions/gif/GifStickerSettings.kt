@@ -108,8 +108,9 @@ fun GifStickerSettingsScreen(navController: NavHostController) {
 
         Text(
             if (GifStickerSettings.hasBuiltInKey) "Your own Klipy API key (optional)" else "Klipy API key",
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 0.dp)
+            style = org.futo.inputmethod.latin.uix.settings.slateSectionStyle(),
+            color = org.futo.inputmethod.latin.uix.settings.slateColors().sub,
+            modifier = Modifier.padding(24.dp, 12.dp, 16.dp, 2.dp)
         )
         OutlinedTextField(
             value = text,
@@ -122,9 +123,11 @@ fun GifStickerSettingsScreen(navController: NavHostController) {
                 Text(if (GifStickerSettings.hasBuiltInKey) "Leave empty to use the built-in key" else "Paste your key here")
             },
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+            colors = org.futo.inputmethod.latin.uix.settings.slateTextFieldColors(),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp, 4.dp)
+                .padding(16.dp, 4.dp, 16.dp, 12.dp)
         )
 
         NavigationItem(

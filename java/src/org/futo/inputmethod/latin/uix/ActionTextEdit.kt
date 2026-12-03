@@ -360,9 +360,9 @@ fun SettingsTextEdit(
     error: Boolean = false,
 ) {
     Surface(
-        color = if(error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        border = BorderStroke(1.dp, if(error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
-        shape = RoundedCornerShape(8.dp),
+        color = org.futo.inputmethod.latin.uix.settings.slateTextEditColor(error) ?: if(error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHighest, // Slate
+        border = org.futo.inputmethod.latin.uix.settings.slateTextEditBorder(error) ?: BorderStroke(1.dp, if(error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline), // Slate
+        shape = RoundedCornerShape(if(org.futo.inputmethod.latin.uix.settings.slateActive()) 14.dp else 8.dp), // Slate
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(

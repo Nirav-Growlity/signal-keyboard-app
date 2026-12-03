@@ -125,6 +125,7 @@ fun SearchScreen(navController: NavHostController = rememberNavController()) {
 
     val query = normalizeString(textFieldValue.value)
     val results = searchResults(query)
+    if(org.futo.inputmethod.latin.uix.settings.slateActive()) return SlateSearchScreen(navController, textFieldValue, query, results) // Slate
 
     LazyColumn {
         item {

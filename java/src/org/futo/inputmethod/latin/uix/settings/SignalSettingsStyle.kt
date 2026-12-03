@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -314,17 +315,22 @@ internal class SettingCardSlot {
     var pos by mutableStateOf(CardPos.Detached)
 }
 
-internal enum class SlateCardMode { None, Auto, InGroup }
+internal enum class SlateCardMode { None, Auto, InGroup, Lazy }
 
-/** Auto: rows draw their own keycap. InGroup: already inside a keycap. */
+/** Auto: rows draw their own keycap in a Slate list. Lazy: same in a lazy list (own margin and gap). InGroup: already inside a keycap. */
 internal val LocalSlateCardMode = compositionLocalOf { SlateCardMode.None }
 
 /** Lets a row draw itself as a keycap when it sits directly in a Slate list. */
 @Composable
 internal fun Modifier.slateSelfCard(): Modifier {
-    if (LocalSlateCardMode.current != SlateCardMode.Auto) return this
-    val slot = remember { SettingCardSlot() }
+    val mode = LocalSlateCardMode.current
     val c = slateColors()
+    if (mode == SlateCardMode.Lazy) return this
+        .padding(horizontal = SlateMargin)
+        .padding(bottom = SlateRowGap - SlateLip)
+        .slateKeycap(c.card, c.lip)
+    if (mode != SlateCardMode.Auto) return this
+    val slot = remember { SettingCardSlot() }
     return this
         .layoutId(slot)
         .drawBehind {
@@ -1130,5 +1136,96 @@ internal fun <T : Number> SlateSliderItem(
             steps = steps,
             modifier = Modifier.fillMaxWidth()
         )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Helpers for pages with their own layout
+
+/** Wraps a setting row in its own keycap when it is not inside a Slate list (e.g. a LazyColumn). */
+@Composable
+fun SlateRowCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val mode = LocalSlateCardMode.current
+    if (mode == SlateCardMode.Auto || mode == SlateCardMode.Lazy) return content()
+    Column(
+        modifier
+            .padding(horizontal = SlateMargin)
+            .padding(bottom = SlateRowGap - SlateLip)
+            .fillMaxWidth()
+            .slateCard()
+    ) {
+        CompositionLocalProvider(LocalSlateCardMode provides SlateCardMode.InGroup) { content() }
+    }
+}
+
+/** Container color of the shared settings text field (null: FUTO's own). */
+@Composable
+fun slateTextEditColor(error: Boolean): Color? {
+    if (!slateActive()) return null
+    val c = slateColors()
+    return if (error) c.warningCard else c.card
+}
+
+/** Border of the shared settings text field (null: FUTO's own). */
+@Composable
+fun slateTextEditBorder(error: Boolean): androidx.compose.foundation.BorderStroke? {
+    if (!slateActive()) return null
+    val c = slateColors()
+    return androidx.compose.foundation.BorderStroke(1.5.dp, if (error) c.warningIcon else c.lip)
+}
+
+/** Rows inside [content] (a LazyColumn page) draw themselves as keycaps with the list margin. */
+@Composable
+fun SlateLazyRows(content: @Composable () -> Unit) {
+    if (!slateActive()) return content()
+    CompositionLocalProvider(LocalSlateCardMode provides SlateCardMode.Lazy, content = content)
+}
+
+/** Frame for preview tiles (layout and theme previews): a keycap with the list margin; FUTO's frame otherwise. */
+@Composable
+fun Modifier.slatePreviewFrame(fallback: Modifier.() -> Modifier): Modifier {
+    if (!slateActive()) return fallback()
+    return this
+        .padding(horizontal = SlateMargin, vertical = 4.dp)
+        .fillMaxWidth()
+        .slateCard()
+}
+
+/** Keycap card for a block of content (payment notices and the like), max 560dp wide, centered. */
+@Composable
+fun SlateContentCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    val c = slateColors()
+    Box(Modifier.fillMaxWidth().padding(horizontal = SlateMargin, vertical = 4.dp), contentAlignment = Alignment.Center) {
+        Column(
+            Modifier
+                .widthIn(max = 560.dp)
+                .fillMaxWidth()
+                .slateCard(radius = 18.dp)
+                .let { if (onClick != null) it.clickable { onClick() } else it }
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CompositionLocalProvider(LocalContentColor provides c.text) { content() }
+        }
+    }
+}
+
+/** Label / value details (e.g. a model's metadata) as one keycap with thin dividers. */
+@Composable
+fun SlateDetailsCard(rows: List<List<String>>) {
+    val c = slateColors()
+    Column(
+        Modifier
+            .padding(horizontal = SlateMargin)
+            .fillMaxWidth()
+            .slateCard()
+    ) {
+        rows.forEachIndexed { i, row ->
+            if (i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 1.dp, color = c.lip.copy(alpha = 0.7f))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                Text(row.getOrElse(0) { "" }, style = slateRowSubtitle(), color = c.sub)
+                Text(row.drop(1).joinToString(" "), style = slateRowTitle().copy(fontWeight = FontWeight.Normal), color = c.text)
+            }
+        }
     }
 }

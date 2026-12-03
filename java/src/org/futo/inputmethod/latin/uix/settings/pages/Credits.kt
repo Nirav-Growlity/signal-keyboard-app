@@ -134,6 +134,7 @@ fun CreditCategorySection(
     icon: Int, title: String, names: List<String>, color: Color, columns: Int = 2,
     thirdPartyInformation: List<ThirdPartyItem>? = null, navController: NavHostController? = null
 ) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return SlateCreditSection(icon, title, names, columns, thirdPartyInformation, navController) // Slate
     val context = LocalContext.current
     val compositingColor = MaterialTheme.colorScheme.background
     val bgGradient1 = compositingColor.copy(alpha = 0.6f).compositeOver(color)

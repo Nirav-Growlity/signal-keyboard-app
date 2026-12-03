@@ -226,6 +226,7 @@ fun PersonalDictionaryLanguageListForLocale(
     val files = remember(refreshCounter.intValue) {
         getImportedUserDictFilesForLocale(context, locale ?: return@remember emptyList())
     }
+    org.futo.inputmethod.latin.uix.settings.SlateLazyRows { // Slate: rows as keycaps
     LazyColumn {
         item {
             ScreenTitle(locale?.getDisplayName(LocalConfiguration.current.locale) ?: stringResource(R.string.user_dict_settings_all_languages), showBack = true, navController = navController)
@@ -283,6 +284,7 @@ fun PersonalDictionaryLanguageListForLocale(
             )
         }
     }
+    } // Slate
 }
 
 @Composable

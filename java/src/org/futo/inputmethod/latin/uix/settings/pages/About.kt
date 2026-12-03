@@ -43,6 +43,10 @@ import org.futo.inputmethod.latin.uix.settings.BottomSpacer
 import org.futo.inputmethod.latin.uix.settings.NavigationItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
+import org.futo.inputmethod.latin.uix.settings.SlateGroupGap
+import org.futo.inputmethod.latin.uix.settings.slateBrandTitleStyle
+import org.futo.inputmethod.latin.uix.settings.slateCard
+import org.futo.inputmethod.latin.uix.settings.slateColors
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.updates.openManualUpdateCheck
 import org.futo.inputmethod.updates.openURI
@@ -94,7 +98,7 @@ fun AboutScreen(navController: NavHostController) {
             SlateAppIcon(96.dp)
             Text(
                 stringResource(R.string.signal_app_name),
-                style = MaterialTheme.typography.headlineMedium,
+                style = slateBrandTitleStyle(),
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -108,25 +112,24 @@ fun AboutScreen(navController: NavHostController) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer)
-                .padding(horizontal = 20.dp, vertical = 18.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .slateCard(radius = 18.dp)
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
                 stringResource(R.string.slate_about_modified_notice),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                color = slateColors().text
             )
             Text(
                 stringResource(R.string.slate_about_modified_notice_2),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = slateColors().sub
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        SlateGroupGap()
 
         NavigationItem(
             title = stringResource(R.string.slate_about_version),
@@ -153,7 +156,7 @@ fun AboutScreen(navController: NavHostController) {
             navigate = { context.openManualUpdateCheck() }
         )
 
-        Spacer(Modifier.height(16.dp))
+        SlateGroupGap()
 
         NavigationItem(
             title = stringResource(R.string.slate_about_credits),
@@ -200,10 +203,9 @@ fun AboutScreen(navController: NavHostController) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .padding(20.dp)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .slateCard()
+                    .padding(16.dp)
             )
         }
 

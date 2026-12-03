@@ -379,6 +379,7 @@ fun PaymentSurfaceHeading(title: String) {
 
 @Composable
 fun PaymentSurface(isPrimary: Boolean, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return org.futo.inputmethod.latin.uix.settings.SlateContentCard(onClick, content) // Slate
     val containerColor = if (isPrimary) {
         MaterialTheme.colorScheme.primaryContainer
     } else {

@@ -122,6 +122,7 @@ fun ManageModelScreen(model: ModelInfo = PreviewModels[0], navController: NavHos
             listOf("Number of finetuning runs", model.finetune_count.toString()),
         )
 
+        if(org.futo.inputmethod.latin.uix.settings.slateActive()) org.futo.inputmethod.latin.uix.settings.SlateDetailsCard(data) else // Slate
         data.forEach { row ->
             Row(
                 modifier = Modifier

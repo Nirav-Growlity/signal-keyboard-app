@@ -37,6 +37,7 @@ import org.futo.inputmethod.latin.uix.settings.NavigationItem
 import org.futo.inputmethod.latin.uix.settings.NavigationItemStyle
 import org.futo.inputmethod.latin.uix.settings.Route
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
+import org.futo.inputmethod.latin.uix.settings.slatePreviewFrame // Slate
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.theme.Typography
 import org.futo.inputmethod.v2keyboard.LayoutManager
@@ -79,6 +80,7 @@ fun SelectLanguageScreen(navController: NavHostController = rememberNavControlle
         }
     }
 
+    org.futo.inputmethod.latin.uix.settings.SlateLazyRows { // Slate: rows as keycaps
     LazyColumn {
         item(key=0) {
             ScreenTitle(stringResource(R.string.language_settings_select_language), showBack = true, navController)
@@ -103,6 +105,7 @@ fun SelectLanguageScreen(navController: NavHostController = rememberNavControlle
             )
         }
     }
+    } // Slate
 }
 
 
@@ -113,13 +116,14 @@ fun LayoutPreview(name: String, locale: Locale, onClick: () -> Unit) {
 
     Box(
         Modifier
-            .padding(4.dp)
+            .slatePreviewFrame { // Slate: keycap frame
+            padding(4.dp)
             .fillMaxWidth()
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.outlineVariant,
                 RoundedCornerShape(8.dp)
-            )
+            ) }
             .clickable { onClick() }) {
         Column(
             modifier = Modifier

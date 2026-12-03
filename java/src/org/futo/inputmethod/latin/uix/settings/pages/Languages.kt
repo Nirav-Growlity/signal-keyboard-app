@@ -218,6 +218,7 @@ fun LanguageSurface(
     onLanguageRemoved: () -> Unit,
     onToggleMultilingualBucket: (Boolean) -> Unit
 ) {
+    if(org.futo.inputmethod.latin.uix.settings.slateActive()) return SlateLanguageSurface(item, modifier, onConfigurableSelected, onLayoutRemoved, onLayoutAdditionRequested, onLanguageRemoved, onToggleMultilingualBucket) // Slate
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Column(
             modifier
@@ -634,6 +635,7 @@ fun LanguagesScreen(navController: NavHostController = rememberNavController()) 
             }
         )
     }
+    org.futo.inputmethod.latin.uix.settings.SlateLazyRows { // Slate: rows as keycaps
     LazyColumn(horizontalAlignment = Alignment.CenterHorizontally) {
         item {
             ScreenTitle(
@@ -754,4 +756,5 @@ fun LanguagesScreen(navController: NavHostController = rememberNavController()) 
             it.component()
         }
     }
+    } // Slate
 }

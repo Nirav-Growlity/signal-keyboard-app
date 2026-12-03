@@ -107,6 +107,7 @@ fun SetupEnableIME() {
         context.startActivity(intent)
     }
 
+    if(usesGboardSettings()) return SlateSetupEnableIME(launchImeOptions) // Slate
     SetupContainer {
         Column {
             Step(fraction = 1.0f/3.0f, text = stringResource(R.string.setup_step_1))
@@ -143,6 +144,7 @@ fun SetupChangeDefaultIME(doublePackage: Boolean = true) {
         (context as SettingsActivity).updateSystemState()
     }
 
+    if(usesGboardSettings()) return SlateSetupChangeDefaultIME(doublePackage, launchImeOptions) // Slate
     SetupContainer {
         Column {
             if(doublePackage) {
