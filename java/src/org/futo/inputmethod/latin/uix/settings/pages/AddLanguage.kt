@@ -113,6 +113,7 @@ fun SelectLanguageScreen(navController: NavHostController = rememberNavControlle
 fun LayoutPreview(name: String, locale: Locale, onClick: () -> Unit) {
     val context = LocalContext.current
     val layoutName = remember { LayoutManager.getLayout(context, name).name }
+    val outline = MaterialTheme.colorScheme.outlineVariant // Slate
 
     Box(
         Modifier
@@ -121,7 +122,7 @@ fun LayoutPreview(name: String, locale: Locale, onClick: () -> Unit) {
             .fillMaxWidth()
             .border(
                 1.dp,
-                MaterialTheme.colorScheme.outlineVariant,
+                outline,
                 RoundedCornerShape(8.dp)
             ) }
             .clickable { onClick() }) {
