@@ -689,17 +689,17 @@ fun PaymentScreenSwitch(
 fun AlreadyPaidDialog(navController: NavHostController) {
     val context = LocalContext.current
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        containerColor = org.futo.inputmethod.latin.uix.settings.slateDialogContainer(MaterialTheme.colorScheme.primaryContainer), // Slate
         icon = {
         },
         title = {
-            Text(stringResource(R.string.payment_screen_already_paid_confirmation), style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(R.string.payment_screen_already_paid_confirmation), style = Typography.Body.MediumMl, color = org.futo.inputmethod.latin.uix.settings.slateOnDialog(MaterialTheme.colorScheme.onPrimaryContainer))
         },
         text = {
             Text(
                 stringResource(R.string.payment_screen_already_paid_confirmation_body),
                 style = Typography.SmallMl,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = org.futo.inputmethod.latin.uix.settings.slateOnDialog(MaterialTheme.colorScheme.onPrimaryContainer)
             )
         },
         onDismissRequest = {

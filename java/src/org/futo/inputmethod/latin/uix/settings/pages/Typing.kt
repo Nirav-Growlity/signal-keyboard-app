@@ -482,6 +482,7 @@ private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<St
             stringResource(R.string.morekey_settings_active),
             modifier = listLabel,
             textAlign = if(slate) TextAlign.Start else TextAlign.Center,
+            style = if(slate) org.futo.inputmethod.latin.uix.settings.slateSectionStyle() else androidx.compose.material3.LocalTextStyle.current,
             color = slateSub
         )
         Column(listCard.semantics {
@@ -512,6 +513,7 @@ private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<St
             stringResource(R.string.morekey_settings_inactive),
             modifier = listLabel,
             textAlign = if(slate) TextAlign.Start else TextAlign.Center,
+            style = if(slate) org.futo.inputmethod.latin.uix.settings.slateSectionStyle() else androidx.compose.material3.LocalTextStyle.current,
             color = slateSub
         )
         Column(listCard.semantics {

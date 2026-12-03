@@ -158,20 +158,25 @@ fun RowScope.SlateImportantNoticeView(importantNotice: ImportantNotice) {
 @Composable
 fun SlateActionItem(action: Action, modifier: Modifier, dragIcon: Boolean, dragIconModifier: Modifier) {
     val k = LocalKeyboardScheme.current
+    // In the settings app (Edit actions) the tiles follow the settings palette, not the keyboard theme
+    val settings = if (org.futo.inputmethod.latin.uix.settings.slateActive()) org.futo.inputmethod.latin.uix.settings.slateColors() else null
+    val tile = settings?.card ?: k.keyboardContainer
+    val tileLip = settings?.lip ?: slatePanelLip()
+    val onTile = settings?.text ?: k.onKeyboardContainer
     Box(
         modifier
             .fillMaxWidth()
             .height(92.dp)
-            .slatePanelKeycap(k.keyboardContainer, slatePanelLip(), radius = 16.dp, lipHeight = 2.5.dp)
+            .slatePanelKeycap(tile, tileLip, radius = 16.dp, lipHeight = 2.5.dp)
             .padding(8.dp)
     ) {
-        CompositionLocalProvider(LocalContentColor provides k.onKeyboardContainer) {
+        CompositionLocalProvider(LocalContentColor provides onTile) {
             if (dragIcon) {
                 Icon(
                     painterResource(R.drawable.move),
                     contentDescription = null,
                     modifier = dragIconModifier.size(16.dp).align(Alignment.TopEnd),
-                    tint = k.onKeyboardContainer.copy(alpha = 0.6f)
+                    tint = onTile.copy(alpha = 0.6f)
                 )
             }
             Column(

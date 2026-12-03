@@ -57,11 +57,11 @@ import org.futo.inputmethod.latin.uix.urlEncode
 fun DeleteCustomThemeDialog(name: String, navController: NavHostController) {
     val context = LocalContext.current
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        containerColor = org.futo.inputmethod.latin.uix.settings.slateDialogContainer(MaterialTheme.colorScheme.primaryContainer), // Slate
         icon = {
         },
         title = {
-            Text(stringResource(R.string.theme_settings_custom_theme_delete_title), style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(R.string.theme_settings_custom_theme_delete_title), style = Typography.Body.MediumMl, color = org.futo.inputmethod.latin.uix.settings.slateOnDialog(MaterialTheme.colorScheme.onPrimaryContainer))
         },
         text = {
             ZipThemePreview(ZipThemes.custom(name), true, Modifier, null) { }
@@ -100,11 +100,11 @@ fun CustomThemeDialog(navController: NavHostController = rememberNavController()
 
     val context = LocalContext.current
     AlertDialog(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        containerColor = org.futo.inputmethod.latin.uix.settings.slateDialogContainer(MaterialTheme.colorScheme.primaryContainer), // Slate
         icon = {
         },
         title = {
-            Text(stringResource(R.string.theme_settings_add_new_theme), style = Typography.Body.MediumMl, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(stringResource(R.string.theme_settings_add_new_theme), style = Typography.Body.MediumMl, color = org.futo.inputmethod.latin.uix.settings.slateOnDialog(MaterialTheme.colorScheme.onPrimaryContainer))
         },
         text = {
             Text(stringResource(R.string.theme_settings_add_new_theme_question))

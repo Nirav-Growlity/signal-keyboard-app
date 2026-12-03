@@ -478,6 +478,16 @@ fun SlateButton(
     }
 }
 
+/**
+ * Dialogs FUTO puts on the coral (primaryContainer) surface: in Slate they use the card color, where
+ * the theme's primary text color and these on-dialog colors pass AA. Null/fallback outside Slate.
+ */
+@Composable
+fun slateDialogContainer(fallback: Color): Color = if (slateActive()) slateColors().card else fallback
+
+@Composable
+fun slateOnDialog(fallback: Color): Color = if (slateActive()) slateColors().text else fallback
+
 /** Quiet text-only action in the accent text color. */
 @Composable
 fun SlateTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color? = null) {
