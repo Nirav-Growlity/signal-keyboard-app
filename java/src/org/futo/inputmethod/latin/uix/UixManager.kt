@@ -102,6 +102,7 @@ import androidx.window.layout.WindowInfoTracker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.futo.inputmethod.accessibility.AccessibilityUtils
 import org.futo.inputmethod.engine.ExpandableSuggestionBarConfiguration
 import org.futo.inputmethod.engine.IMEInterface
@@ -1379,6 +1380,31 @@ class UixManager(private val latinIME: LatinIME) {
     }
 
     suspend fun showUpdateNoticeIfNeeded() {
+        // Signal Keyboard: "Update available" from this fork's own GitHub updater (FUTO's is off)
+        if(BuildConfig.FLAVOR == "signal") {
+            if(currentNotice.value != null) return
+            val build = withContext(Dispatchers.IO) {
+                org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.buildForKeyboardNotice(latinIME)
+            } ?: return
+            if(currentNotice.value != null) return
+            numSuggestionsSinceNotice = 0
+            currentNotice.value = object : ImportantNotice {
+                @Composable
+                override fun getText(): String = "Update available (build $build). Tap to install"
+
+                override fun onDismiss(context: Context, auto: Boolean) {
+                    currentNotice.value = null
+                    if(!auto) org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.closeKeyboardNotice(context, build)
+                }
+
+                override fun onOpen(context: Context) {
+                    currentNotice.value = null
+                    org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.closeKeyboardNotice(context, build)
+                    context.openManualUpdateCheck()
+                }
+            }
+            return
+        }
         if(!BuildConfig.UPDATE_CHECKING) return
 
         autoDeferManualUpdateIfNeeded(latinIME)

@@ -72,6 +72,8 @@ suspend fun checkForUpdate(): UpdateResult? {
 }
 
 suspend fun checkForUpdateAndSaveToPreferences(context: Context): Boolean {
+    // Signal Keyboard: FUTO's update check is off (see SelfUpdate.kt); don't record a "failed" check
+    if(BuildConfig.FLAVOR == "signal") return false
     val updateResult = checkForUpdate()
     if(updateResult != null) {
         withContext(Dispatchers.IO) {
@@ -103,6 +105,11 @@ suspend fun retrieveSavedLastUpdateCheckResult(context: Context): UpdateResult? 
 
 const val JOB_ID: Int = 15782788
 fun scheduleUpdateCheckingJob(context: Context) {
+    // Signal Keyboard: FUTO's update checking is off; this fork's own GitHub updater runs instead
+    if(BuildConfig.FLAVOR == "signal") {
+        org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.scheduleBackgroundCheck(context)
+        return
+    }
     if(!BuildConfig.UPDATE_CHECKING_NETWORK) return
 
     val jobScheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler

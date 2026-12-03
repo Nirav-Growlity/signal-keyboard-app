@@ -1,24 +1,45 @@
 package org.futo.inputmethod.latin.uix.settings.pages
 
 // Signal Keyboard (personal modification of FUTO Keyboard):
-// in-app updates from this fork's GitHub releases. Only the `signal` build flavor
-// has the INTERNET / REQUEST_INSTALL_PACKAGES permissions (java/signal/AndroidManifest.xml),
-// and only this screen uses the network, when it is opened.
+// in-app updates from this fork's GitHub releases. This is the app's only updater: FUTO's own
+// update checking (org.futo.inputmethod.updates) is switched off for the `signal` flavor.
+// Only that flavor has the INTERNET / REQUEST_INSTALL_PACKAGES permissions (java/signal/AndroidManifest.xml).
+// It asks GitHub for the latest release at most every 6 hours: when the keyboard opens, when the
+// settings app opens, and from a background job that posts an "update available" notification.
 
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,11 +51,19 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.core.content.FileProvider
 import androidx.navigation.compose.rememberNavController
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.futo.inputmethod.latin.BuildConfig
+import org.futo.inputmethod.latin.R
+import org.futo.inputmethod.latin.uix.LocalNavController
 import org.futo.inputmethod.latin.uix.settings.ScreenTitle
+import org.futo.inputmethod.latin.uix.settings.SettingsActivity
 import org.futo.inputmethod.latin.uix.settings.ScrollableList
 import org.futo.inputmethod.latin.uix.settings.Tip
 import org.json.JSONObject
@@ -169,6 +198,231 @@ object SelfUpdater {
         if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
     }
+
+    // ---- Automatic checks ----
+    // State lives in its own small SharedPreferences file, not in the keyboard's settings, so it
+    // never touches (or appears in backups of) the user's settings.
+    private const val PREFS = "signal_self_update"
+    private const val CHECK_EVERY_MS = 6L * 60 * 60 * 1000
+    private const val KEYBOARD_NOTICE_EVERY_MS = 12L * 60 * 60 * 1000
+    private const val JOB_ID = 15782790 // FUTO's (disabled) update job uses 15782788
+    private const val CHANNEL_ID = "app_updates"
+    private const val NOTIFICATION_ID = 4471
+
+    /** Newest build the last check found (0 = not known yet). Screens observe it. */
+    val latestBuild = MutableStateFlow(0)
+
+    private fun prefs(context: Context): SharedPreferences? = try {
+        // Before the phone's first unlock the app's storage can't be read (the keyboard can run then)
+        val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
+        if (!userManager.isUserUnlocked) null
+        else context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun since(time: Long) = System.currentTimeMillis() - time
+    private fun recent(time: Long, window: Long) = since(time) in 0 until window
+
+    /** Saves what a check (automatic or on the update screen) found. */
+    fun rememberLatest(context: Context, release: Release) {
+        prefs(context)?.edit()?.putInt("latestBuild", release.versionCode)?.putLong("lastCheck", System.currentTimeMillis())?.apply()
+        latestBuild.value = release.versionCode
+    }
+
+    /** The newer build found by the last check, or null. No network. */
+    fun cachedNewerBuild(context: Context): Int? {
+        val build = prefs(context)?.getInt("latestBuild", 0) ?: return null
+        latestBuild.value = build
+        return build.takeIf { it > BuildConfig.VERSION_CODE }
+    }
+
+    /**
+     * Asks GitHub for the latest release, at most every 6 hours, and returns its build number if it is
+     * newer than this one. Never throws. Call it off the main thread.
+     */
+    fun checkIfDue(context: Context): Int? {
+        val p = prefs(context) ?: return null
+        if (recent(p.getLong("lastCheck", 0), CHECK_EVERY_MS)) return cachedNewerBuild(context)
+        // Saved before trying, so a phone that is offline doesn't retry on every keyboard open
+        p.edit().putLong("lastCheck", System.currentTimeMillis()).apply()
+        try {
+            rememberLatest(context, fetchLatest())
+        } catch (e: Throwable) {
+            Log.i(TAG, "Automatic update check failed: ${e.message}")
+        }
+        return cachedNewerBuild(context)
+    }
+
+    // ---- Did the update actually install? ----
+    sealed interface InstallOutcome {
+        data class Installed(val build: Int) : InstallOutcome
+        data class NotInstalled(val build: Int) : InstallOutcome
+    }
+
+    /** Called when Android's installer is opened for [build]. */
+    fun markInstallStarted(context: Context, build: Int) {
+        prefs(context)?.edit()?.putInt("pendingBuild", build)?.apply()
+    }
+
+    /**
+     * After the installer was opened: [InstallOutcome.Installed] once, the first time the app runs as
+     * the new build, or [InstallOutcome.NotInstalled] while the old build is still the one running.
+     */
+    fun installOutcome(context: Context): InstallOutcome? {
+        val p = prefs(context) ?: return null
+        val pending = p.getInt("pendingBuild", 0)
+        return when {
+            pending <= 0 -> null
+            BuildConfig.VERSION_CODE >= pending -> {
+                p.edit().remove("pendingBuild").apply()
+                InstallOutcome.Installed(BuildConfig.VERSION_CODE)
+            }
+            else -> InstallOutcome.NotInstalled(pending)
+        }
+    }
+
+    // ---- "Update available" in the keyboard's suggestion bar ----
+    /** The build to announce in the keyboard, or null. At most every 12 hours, never again once closed with X. */
+    fun buildForKeyboardNotice(context: Context): Int? {
+        val build = checkIfDue(context) ?: return null
+        val p = prefs(context) ?: return null
+        if (p.getInt("noticeClosedBuild", 0) >= build) return null
+        if (recent(p.getLong("noticeShownAt", 0), KEYBOARD_NOTICE_EVERY_MS)) return null
+        p.edit().putLong("noticeShownAt", System.currentTimeMillis()).apply()
+        return build
+    }
+
+    fun closeKeyboardNotice(context: Context, build: Int) {
+        prefs(context)?.edit()?.putInt("noticeClosedBuild", build)?.apply()
+    }
+
+    // ---- Background check with a notification ----
+    fun scheduleBackgroundCheck(context: Context) {
+        try {
+            val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
+            if (scheduler.getPendingJob(JOB_ID) != null) return
+            scheduler.schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(context, SelfUpdateJobService::class.java))
+                    .setPeriodic(12L * 60 * 60 * 1000)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPersisted(true)
+                    .build()
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't schedule the update check", e)
+        }
+    }
+
+    fun canNotify(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    /** Posts "Update available" once per new build, if notifications are allowed. */
+    fun notifyIfNew(context: Context) {
+        val build = checkIfDue(context) ?: return
+        val p = prefs(context) ?: return
+        if (p.getInt("notifiedBuild", 0) >= build || !canNotify(context)) return
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "App updates", NotificationManager.IMPORTANCE_DEFAULT)
+            )
+        }
+        val open = PendingIntent.getActivity(
+            context, 0,
+            Intent(context, SettingsActivity::class.java)
+                .putExtra("navDest", NAV_PATH)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle("${context.getString(R.string.signal_app_name)} update available")
+            .setContentText("Build $build is ready. Tap to install it.")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        manager.notify(NOTIFICATION_ID, notification)
+        p.edit().putInt("notifiedBuild", build).apply()
+    }
+}
+
+/** Runs about twice a day while online; see [SelfUpdater.scheduleBackgroundCheck]. */
+class SelfUpdateJobService : JobService() {
+    private var job: Job? = null
+
+    override fun onStartJob(params: JobParameters?): Boolean {
+        job = CoroutineScope(Dispatchers.IO).launch {
+            try {
+                SelfUpdater.notifyIfNew(applicationContext)
+            } finally {
+                jobFinished(params, false)
+            }
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters?): Boolean {
+        job?.cancel()
+        return true
+    }
+}
+
+/** Small card on the settings home screen: "Update available", "Updated to build N", or "didn't install". */
+@Composable
+fun SelfUpdateHomeBanner() {
+    val context = LocalContext.current
+    val navController = LocalNavController.current
+    val outcome = remember { SelfUpdater.installOutcome(context) }
+    var outcomeHidden by remember { mutableStateOf(false) }
+    val latest by SelfUpdater.latestBuild.collectAsState()
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            SelfUpdater.cachedNewerBuild(context)
+            SelfUpdater.checkIfDue(context)
+        }
+    }
+    fun openUpdates() {
+        if (navController != null) navController.navigate(SelfUpdater.NAV_PATH)
+        else SettingsActivity.openToNavDest(context, SelfUpdater.NAV_PATH)
+    }
+
+    when {
+        outcome is SelfUpdater.InstallOutcome.NotInstalled -> UpdateCard(
+            "The update to build ${outcome.build} didn't install",
+            "You're still on build ${BuildConfig.VERSION_CODE}. Open the update screen to try again.",
+            "Open updates"
+        ) { openUpdates() }
+
+        latest > BuildConfig.VERSION_CODE -> UpdateCard(
+            "Update available",
+            "Build $latest is ready (you have build ${BuildConfig.VERSION_CODE}).",
+            "Update now"
+        ) { openUpdates() }
+
+        outcome is SelfUpdater.InstallOutcome.Installed && !outcomeHidden -> UpdateCard(
+            "Updated to build ${outcome.build}",
+            "The update installed. Your settings were kept.",
+            "OK"
+        ) { outcomeHidden = true }
+    }
+}
+
+@Composable
+private fun UpdateCard(title: String, body: String, button: String, onClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Column(Modifier.padding(20.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            Button(onClick = onClick, modifier = Modifier.padding(top = 12.dp)) { Text(button) }
+        }
+    }
 }
 
 private sealed interface UpdateState {
@@ -186,11 +440,17 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<UpdateState>(UpdateState.Checking) }
     var checkCount by remember { mutableStateOf(0) }
+    val outcome = remember { SelfUpdater.installOutcome(context) }
+    var canNotify by remember { mutableStateOf(SelfUpdater.canNotify(context)) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        canNotify = it
+    }
 
     LaunchedEffect(checkCount) {
         state = UpdateState.Checking
         state = try {
             val release = withContext(Dispatchers.IO) { SelfUpdater.fetchLatest() }
+            SelfUpdater.rememberLatest(context, release)
             if (release.isNewer()) {
                 UpdateState.Available(release)
             } else {
@@ -205,6 +465,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
     fun openInstaller(release: SelfUpdater.Release, apk: File) {
         state = try {
             SelfUpdater.openInstaller(context, apk)
+            SelfUpdater.markInstallStarted(context, release.versionCode)
             UpdateState.ReadyToInstall(release, apk)
         } catch (e: Throwable) {
             UpdateState.Failed("Couldn't open Android's installer: ${e.message ?: e.javaClass.simpleName}")
@@ -233,6 +494,21 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
 
     ScrollableList {
         ScreenTitle("Check for updates", showBack = true, navController)
+        when (outcome) {
+            is SelfUpdater.InstallOutcome.Installed -> UpdateCard(
+                "Updated to build ${outcome.build}",
+                "The update installed. Your settings were kept.",
+                "Check again"
+            ) { checkCount++ }
+            is SelfUpdater.InstallOutcome.NotInstalled -> UpdateCard(
+                "The update to build ${outcome.build} didn't install",
+                "This phone is still on build ${BuildConfig.VERSION_CODE}. Tap \"Download and install\" below, " +
+                    "then tap Update in Android's installer and wait until it finishes. If the installer " +
+                    "shows an error, take a screenshot of it.",
+                "Check again"
+            ) { checkCount++ }
+            null -> {}
+        }
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text("Installed: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
 
@@ -282,7 +558,18 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                 }
             }
         }
-        Tip("Updates come from github.com/${SelfUpdater.REPO}/releases. Your settings, personal dictionary " +
+        if (!canNotify && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                Text("Get a notification when a new version is out:")
+                Button(
+                    onClick = { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                ) { Text("Turn on update notifications") }
+            }
+        }
+        Tip("The app checks for new versions by itself a few times a day and shows \"Update available\" " +
+            "in the keyboard's suggestion bar" + (if (canNotify) " and as a notification" else "") + ". " +
+            "Updates come from github.com/${SelfUpdater.REPO}/releases. Your settings, personal dictionary " +
             "and imported language model are kept.")
     }
 }

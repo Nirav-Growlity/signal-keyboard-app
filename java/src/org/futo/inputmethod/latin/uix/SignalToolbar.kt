@@ -40,9 +40,12 @@ private val GboardToolbarActions = listOf(
 val KeyboardColorScheme.usesGboardActionBar: Boolean
     get() = extended.advancedThemeOptions.gboardActionBar
 
+// Shown with every theme in this app, not only SignalMaterial: with another theme picked the GIF
+// button was only reachable through "More actions", so after updating it looked like GIFs were missing.
 @Composable
 fun shouldShowGboardToolbar(words: SuggestedWords?): Boolean =
-    LocalKeyboardScheme.current.usesGboardActionBar && (words == null || words.isEmpty())
+    (org.futo.inputmethod.latin.BuildConfig.FLAVOR == "signal" || LocalKeyboardScheme.current.usesGboardActionBar) &&
+        (words == null || words.isEmpty())
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
