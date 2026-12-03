@@ -442,7 +442,10 @@ fun SlateBackButton(navController: NavHostController?) {
 fun SlateHeaderIconButton(painter: Painter, contentDescription: String, onClick: () -> Unit) =
     SlateRoundButton(painter, contentDescription, onClick)
 
-/** Primary button: coral keycap (14dp corners, coral-deep lip) with ink text. */
+/**
+ * Primary button: coral keycap (14dp corners, coral-deep lip) with ink text. [secondary]: a quiet
+ * keycap in the card color, or in the page color when it sits on a card ([onCard]) so it stays visible.
+ */
 @Composable
 fun SlateButton(
     text: String,
@@ -451,9 +454,10 @@ fun SlateButton(
     enabled: Boolean = true,
     secondary: Boolean = false,
     icon: Painter? = null,
+    onCard: Boolean = false,
 ) {
     val c = slateColors()
-    val fill = if (secondary) c.card else c.fill
+    val fill = if (secondary) (if (onCard) c.page else c.card) else c.fill
     val lip = if (secondary) c.lip else c.fillLip
     val fg = if (secondary) c.text else c.onFill
     Row(
@@ -470,7 +474,7 @@ fun SlateButton(
             Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = fg)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp), color = fg, maxLines = 2)
     }
 }
 
@@ -861,7 +865,11 @@ internal fun SlateSettingItem(
                 Text(subtitle, style = slateRowSubtitle(), color = subTextColor)
             } else if (subcontent != null) {
                 CompositionLocalProvider(LocalContentColor provides subTextColor, LocalTextStyle provides slateRowSubtitle()) {
-                    subcontent()
+                    // Min height: the row measures at its min intrinsic height, and fill-height content
+                    // (the swipe page's suggestion-bar previews) would otherwise collapse to nothing.
+                    Box(Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 32.dp), propagateMinConstraints = true) {
+                        subcontent()
+                    }
                 }
             }
         }
@@ -878,9 +886,27 @@ internal fun SlateSettingItem(
                 Box(contentAlignment = Alignment.Center) { content() }
             }
         } else {
-            Box(Modifier.padding(start = 12.dp, end = 16.dp), contentAlignment = Alignment.Center) {
+            SlateTrailingSlot {
                 CompositionLocalProvider(LocalContentColor provides c.sub) { content() }
             }
+        }
+    }
+}
+
+/**
+ * A row's trailing control with 12dp before and 16dp after it. Empty content takes no space, so
+ * a row with nothing on the right keeps a symmetric 16dp end margin (e.g. dropdown rows).
+ */
+@Composable
+private fun SlateTrailingSlot(content: @Composable () -> Unit) {
+    Layout(content = { Box(contentAlignment = Alignment.Center) { content() } }) { measurables, constraints ->
+        val p = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val start = 12.dp.roundToPx()
+        val end = 16.dp.roundToPx()
+        if (p.width == 0) {
+            layout(end, p.height) {}
+        } else {
+            layout(start + p.width + end, p.height) { p.placeRelative(start, 0) }
         }
     }
 }

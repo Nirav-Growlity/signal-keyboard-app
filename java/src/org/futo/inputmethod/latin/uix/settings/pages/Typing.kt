@@ -1,5 +1,6 @@
 package org.futo.inputmethod.latin.uix.settings.pages
 
+import org.futo.inputmethod.latin.uix.settings.slateCard // Slate
 import android.content.Context
 import android.media.AudioManager
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -324,6 +325,8 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
         }
     }
 
+    val slate = org.futo.inputmethod.latin.uix.settings.slateActive() // Slate
+    val slateDragColor = if(slate) org.futo.inputmethod.latin.uix.settings.slateColors().page else androidx.compose.ui.graphics.Color.Unspecified
     val shouldClampLower = (idx - 1) < limits.first
     val shouldClampUpper = (idx + 1) > limits.last
 
@@ -385,7 +388,7 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
             .let { modifier ->
                 if (!dragging.value) {
                     modifier
-                        .background(LocalKeyboardScheme.current.surfaceTint.copy(alpha = if(idx % 2 == 0) 0.02f else 0.06f))
+                        .background(if(slate) androidx.compose.ui.graphics.Color.Transparent else LocalKeyboardScheme.current.surfaceTint.copy(alpha = if(idx % 2 == 0) 0.02f else 0.06f)) // Slate: rows sit flat in the card
                 } else {
                     modifier
                         .zIndex(10.0f)
@@ -399,7 +402,7 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
                             }
                         }
                         .background(
-                            LocalKeyboardScheme.current.surfaceTint.copy(alpha = 0.2f)
+                            if(slate) slateDragColor else LocalKeyboardScheme.current.surfaceTint.copy(alpha = 0.2f)
                                 .compositeOver(LocalKeyboardScheme.current.background)
                         )
                 }
@@ -415,19 +418,25 @@ private fun DraggableSettingItem(idx: Int, item: LongPressKey, moveItem: (LongPr
 @Composable
 private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<String>) {
     val resources = LocalResources.current
-    Row(Modifier.padding(16.dp)) {
-        Text(stringResource(R.string.morekey_settings_layout), style = Typography.Heading.Medium, modifier = Modifier
+    val slate = org.futo.inputmethod.latin.uix.settings.slateActive() // Slate: section label + text action, both lists as keycap cards
+    val slateSub = if(slate) org.futo.inputmethod.latin.uix.settings.slateColors().sub else androidx.compose.ui.graphics.Color.Unspecified
+    Row(if(slate) Modifier.padding(start = 24.dp, end = 12.dp, top = 10.dp) else Modifier.padding(16.dp)) {
+        Text(stringResource(R.string.morekey_settings_layout), style = if(slate) org.futo.inputmethod.latin.uix.settings.slateSectionStyle() else Typography.Heading.Medium, color = slateSub, modifier = Modifier
             .align(CenterVertically)
             .weight(1.0f))
 
         Spacer(Modifier.width(4.dp))
 
-        Button(onClick = {
+        if(slate) org.futo.inputmethod.latin.uix.settings.SlateTextButton(stringResource(R.string.morekey_settings_reset), {
+            setting.setValue(LongPressKeyLayoutSetting.default)
+        }) else Button(onClick = {
             setting.setValue(LongPressKeyLayoutSetting.default)
         }) {
             Text(stringResource(R.string.morekey_settings_reset))
         }
     }
+    val listLabel = if(slate) Modifier.fillMaxWidth().padding(start = 24.dp, top = 6.dp, bottom = 6.dp) else Modifier.fillMaxWidth()
+    val listCard: Modifier = if(slate) Modifier.padding(horizontal = 16.dp).slateCard() else Modifier
 
 
     val dragIcon: @Composable () -> Unit = {
@@ -471,10 +480,11 @@ private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<St
     if(items.isNotEmpty()) {
         Text(
             stringResource(R.string.morekey_settings_active),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
+            modifier = listLabel,
+            textAlign = if(slate) TextAlign.Start else TextAlign.Center,
+            color = slateSub
         )
-        Column(Modifier.semantics {
+        Column(listCard.semantics {
             collectionInfo = CollectionInfo(
                 rowCount = items.size,
                 columnCount = 1
@@ -500,10 +510,11 @@ private fun LongPressKeyLayoutEditor(context: Context, setting: DataStoreItem<St
     if(inactiveEntries.isNotEmpty()) {
         Text(
             stringResource(R.string.morekey_settings_inactive),
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
+            modifier = listLabel,
+            textAlign = if(slate) TextAlign.Start else TextAlign.Center,
+            color = slateSub
         )
-        Column(Modifier.semantics {
+        Column(listCard.semantics {
             collectionInfo = CollectionInfo(
                 rowCount = inactiveEntries.size,
                 columnCount = 1

@@ -238,7 +238,8 @@ fun ActionsEditor(header: @Composable () -> Unit) {
                                     WarningTip(stringResource(R.string.action_editor_warning_too_many_pinned))
                                 }
                             }
-                            Text(it.category.name(resources), modifier = Modifier.padding(top = 24.dp), style = Typography.Heading.MediumMl, color = LocalContentColor.current.copy(alpha = 0.6f))
+                            if(org.futo.inputmethod.latin.uix.settings.slateActive()) Text(it.category.name(resources), modifier = Modifier.padding(top = 18.dp, start = 4.dp, bottom = 2.dp), style = org.futo.inputmethod.latin.uix.settings.slateSectionStyle(), color = org.futo.inputmethod.latin.uix.settings.slateColors().sub) // Slate: section label
+                            else Text(it.category.name(resources), modifier = Modifier.padding(top = 24.dp), style = Typography.Heading.MediumMl, color = LocalContentColor.current.copy(alpha = 0.6f))
 
                             if(actionMap[it.category]?.isEmpty() == true && it.category != ActionCategory.entries.last()) {
                                 TextButton(onClick = {

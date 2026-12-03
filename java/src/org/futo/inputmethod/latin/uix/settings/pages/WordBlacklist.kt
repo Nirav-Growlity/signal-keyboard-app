@@ -104,8 +104,13 @@ fun BlacklistScreen(navController: NavHostController = rememberNavController()) 
             blockSlursSetting.component()
         }
 
-        Row(modifier = Modifier.padding(16.dp, 16.dp, 0.dp, 0.dp)) {
-            TextField(value = newWord, onValueChange = {newWord = it}, modifier = Modifier.weight(1.0f), label = {
+        val slate = org.futo.inputmethod.latin.uix.settings.slateActive() // Slate: outlined 14dp keycap field
+        Row(modifier = if(slate) Modifier.padding(16.dp, 8.dp, 8.dp, 4.dp) else Modifier.padding(16.dp, 16.dp, 0.dp, 0.dp)) {
+            if(slate) androidx.compose.material3.OutlinedTextField(value = newWord, onValueChange = {newWord = it}, modifier = Modifier.weight(1.0f), label = {
+                Text(stringResource(R.string.prediction_settings_word_blacklist_add))
+            }, singleLine = true, shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                colors = org.futo.inputmethod.latin.uix.settings.slateTextFieldColors())
+            else TextField(value = newWord, onValueChange = {newWord = it}, modifier = Modifier.weight(1.0f), label = {
                 Text(stringResource(R.string.prediction_settings_word_blacklist_add))
             })
             IconButton(onClick = {

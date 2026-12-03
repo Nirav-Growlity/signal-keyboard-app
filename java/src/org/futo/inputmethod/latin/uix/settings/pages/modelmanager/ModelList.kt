@@ -69,7 +69,7 @@ fun ModelListScreen(navController: NavHostController = rememberNavController()) 
         Tip(stringResource(R.string.prediction_settings_transformer_english_notice))
 
         modelsByLanguage.forEach { item ->
-            Spacer(modifier = Modifier.height(32.dp))
+            if(!org.futo.inputmethod.latin.uix.settings.slateActive()) Spacer(modifier = Modifier.height(32.dp)) // Slate: the section label has its own spacing
             ScreenTitle(Locale(item.key).displayLanguage)
 
             item.value.forEach { model ->
@@ -88,7 +88,7 @@ fun ModelListScreen(navController: NavHostController = rememberNavController()) 
             }
         }
 
-        Spacer(modifier = Modifier.height(32.dp))
+        if(!org.futo.inputmethod.latin.uix.settings.slateActive()) Spacer(modifier = Modifier.height(32.dp)) // Slate: the section label has its own spacing
         ScreenTitle("Actions")
         NavigationItem(
             title = "Import from file",

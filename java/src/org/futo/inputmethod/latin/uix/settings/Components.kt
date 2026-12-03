@@ -880,16 +880,17 @@ fun<T> DropDownPicker(
 ) {
     val resources = LocalResources.current
     var expanded by remember { mutableStateOf(false) }
+    val slate = if(slateActive()) slateColors() else null // Slate: mist field, lip border, coral when open
 
     SpacedColumn(4.dp, modifier = modifier.semantics {
         role = Role.DropdownList
     }) {
         Row(
             Modifier.fillMaxWidth().background(
-                MaterialTheme.colorScheme.surfaceContainerHighest, DropDownShape
+                slate?.page ?: MaterialTheme.colorScheme.surfaceContainerHighest, DropDownShape
             ).border(
                 if(expanded) { 2.dp } else { 1.dp },
-                MaterialTheme.colorScheme.outline,
+                slate?.let { if(expanded) it.accentText else it.lip } ?: MaterialTheme.colorScheme.outline,
                 DropDownShape
             ).heightIn(min = 44.dp).clip(DropDownShape).clickable {
                 expanded = !expanded
@@ -907,14 +908,14 @@ fun<T> DropDownPicker(
                 Text(
                     text = getDisplayName(selection),
                     style = Typography.Body.Regular,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = slate?.text ?: MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1.0f)
                 )
             } else {
                 Spacer(Modifier.weight(1.0f))
             }
 
-            RotatingChevronIcon(expanded, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            RotatingChevronIcon(expanded, tint = slate?.icon ?: MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         AnimatedVisibility(expanded, enter = fadeIn(), exit = fadeOut()) {
@@ -929,10 +930,10 @@ fun<T> DropDownPicker(
                 Spacer(Modifier.height(9.dp))
                 Column(
                     Modifier.fillMaxWidth().background(
-                        MaterialTheme.colorScheme.surfaceContainerHighest, DropDownShape
+                        slate?.page ?: MaterialTheme.colorScheme.surfaceContainerHighest, DropDownShape
                     ).border(
                         1.dp,
-                        MaterialTheme.colorScheme.outline,
+                        slate?.lip ?: MaterialTheme.colorScheme.outline,
                         DropDownShape
                     ).clip(DropDownShape)
                 ) {
@@ -956,9 +957,9 @@ fun<T> DropDownPicker(
                                 getDisplayName(it),
                                 style = Typography.Body.Regular,
                                 color = if(selection == it) {
-                                    MaterialTheme.colorScheme.onSurface
+                                    slate?.text ?: MaterialTheme.colorScheme.onSurface
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    slate?.sub ?: MaterialTheme.colorScheme.onSurfaceVariant
                                 },
                                 modifier = Modifier.align(Alignment.CenterStart)
                             )

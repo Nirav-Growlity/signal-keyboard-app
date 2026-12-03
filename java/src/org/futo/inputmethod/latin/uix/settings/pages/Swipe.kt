@@ -293,7 +293,7 @@ val SwipeMenu = UserSettingsMenu(
             if(!showUseLegacy.value) {
                 TextButton(onClick = {
                     showUseLegacy.value = true
-                }) {
+                }, modifier = if(org.futo.inputmethod.latin.uix.settings.slateActive()) Modifier.padding(start = 12.dp) else Modifier) { // Slate: line up with the section labels
                     Text(stringResource(R.string.swipe_settings_show_unsupported))
                 }
             } else {

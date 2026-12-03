@@ -623,7 +623,7 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                     Text("You're up to date. Latest: ${s.release.versionName} (build ${s.release.versionCode})",
                         body, style = slateBodyStyle(), color = c.text)
                     Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SlateButton("Check again", { checkCount++ }, secondary = true)
+                        SlateButton("Check again", { checkCount++ }, secondary = true, onCard = true)
                         Spacer(Modifier.width(8.dp))
                         // Repairs a broken install, and lets the install path be tested on an up-to-date phone
                         SlateTextButton("Reinstall this version", { install(s.release) })
@@ -662,7 +662,8 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
                     "Turn on update notifications",
                     { notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) },
                     Modifier.padding(top = 12.dp),
-                    secondary = true
+                    secondary = true,
+                    onCard = true
                 )
             }
         }

@@ -84,7 +84,7 @@ fun SelectLanguageScreen(navController: NavHostController = rememberNavControlle
     LazyColumn {
         item(key=0) {
             ScreenTitle(stringResource(R.string.language_settings_select_language), showBack = true, navController)
-            Box(Modifier.padding(8.dp)) {
+            Box(if(org.futo.inputmethod.latin.uix.settings.slateActive()) Modifier.padding(horizontal = 16.dp, vertical = 8.dp) else Modifier.padding(8.dp)) { // Slate: same 16dp margin as the rows
                 SettingsTextEdit(textFieldValue, icon = {
                     Icon(
                         Icons.Default.Search,

@@ -478,7 +478,14 @@ fun PaymentScreen(
                 }
 
 
-                if(BuildConfig.IS_PLAYSTORE_BUILD) {
+                if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) { // Slate: coral keycap button, same text and link
+                    org.futo.inputmethod.latin.uix.settings.SlateButton(
+                        if(BuildConfig.IS_PLAYSTORE_BUILD) stringResource(R.string.payment_screen_pay_via_google, BuildConfig.GOOGLEPAY_PRICE)
+                        else stringResource(R.string.payment_screen_pay_via_futopay, BuildConfig.FUTOPAY_PRICE),
+                        { context.openURI(if(BuildConfig.IS_PLAYSTORE_BUILD) BuildConfig.GOOGLEPAY_URL else BuildConfig.FUTOPAY_URL) },
+                        Modifier.fillMaxWidth()
+                    )
+                } else if(BuildConfig.IS_PLAYSTORE_BUILD) {
                     Button(
                         onClick = { context.openURI(BuildConfig.GOOGLEPAY_URL) },
                         modifier = Modifier
@@ -533,7 +540,11 @@ fun PaymentScreen(
                     ParagraphText(it = stringResource(R.string.payment_screen_already_paid_body))
                 }
 
-                OutlinedButton(
+                if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) org.futo.inputmethod.latin.uix.settings.SlateButton( // Slate
+                    stringResource(R.string.payment_screen_already_paid_button),
+                    { navController.navigate("alreadyPaid") },
+                    Modifier.fillMaxWidth(), secondary = true, onCard = true
+                ) else OutlinedButton(
                     onClick = {
                         navController.navigate("alreadyPaid")
                     }, colors = ButtonDefaults.outlinedButtonColors(

@@ -130,18 +130,21 @@ internal fun SlateLanguageSurface(
             SlateSwitch(checked = item.inMultilingualBucket, onCheckedChange = null)
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // Add layout as a page-colored keycap across the card (a card-colored one vanished on the card
+        // and wrapped next to "Remove language"), then the remove action under it.
+        Column(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             SlateButton(
                 stringResource(R.string.language_settings_add_layout_for_this_language),
                 onLayoutAdditionRequested,
                 secondary = true,
+                onCard = true,
                 icon = painterResource(R.drawable.plus_circle),
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.weight(0.01f))
+            Spacer(Modifier.height(2.dp))
             SlateTextButton(
                 stringResource(R.string.language_settings_remove_this_language),
                 onLanguageRemoved,
