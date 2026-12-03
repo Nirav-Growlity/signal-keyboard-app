@@ -266,7 +266,7 @@ fun ClipboardEntryView(modifier: Modifier, clipboardEntry: ClipboardEntry, onPas
         }
     }
 
-    val shape = RoundedCornerShape(8.dp)
+    val shape = RoundedCornerShape(if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) 12.dp else 8.dp) // Slate
 
     val color = if(clipboardEntry.pinned) {
         MaterialTheme.colorScheme.primaryContainer
@@ -332,7 +332,7 @@ fun ClipboardEntryView(modifier: Modifier, clipboardEntry: ClipboardEntry, onPas
 
     Surface(
         color = if(bitmap != null) Color.Transparent else color,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) org.futo.inputmethod.latin.uix.slatePanelLip() else MaterialTheme.colorScheme.outlineVariant), // Slate
         modifier = mainModifier,
         shape = shape,
     ) {

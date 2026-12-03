@@ -747,6 +747,7 @@ fun ExpandActionsButton(isActionsOpen: Boolean, onClick: () -> Unit) {
 fun ImportantNoticeView(
     importantNotice: ImportantNotice
 ) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return Row(Modifier.fillMaxWidth().fillMaxHeight()) { SlateImportantNoticeView(importantNotice) } // Slate
     val context = LocalContext.current
 
     Row {
@@ -949,6 +950,7 @@ fun ActionWindowBar(
     onBack: () -> Unit,
     onExpand: () -> Unit
 ) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return Column(Modifier.height(ActionBarHeight)) { SlateActionWindowBar(windowTitleBar, canExpand, onBack, onExpand) } // Slate
     Column(Modifier.height(ActionBarHeight)) {
         ActionSep()
         Surface(

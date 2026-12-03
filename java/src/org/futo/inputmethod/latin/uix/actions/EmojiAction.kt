@@ -682,7 +682,7 @@ private fun EmojiCategoriesContainer(
             IconButton(
                 onClick = { goToCategory(it) }, modifier = if (it == activeCategoryItem) {
                     Modifier.background(
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.1f),
+                        org.futo.inputmethod.latin.uix.slateSelectedTint() ?: MaterialTheme.colorScheme.outline.copy(alpha = 0.1f), // Slate: coral tint
                         shape = RoundedCornerShape(100)
                     )
                 } else {

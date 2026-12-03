@@ -306,20 +306,17 @@ private class GifStickerWindow(private val manager: KeyboardManagerForAction) : 
         }
 
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth()) {
-                PanelTab.entries.forEach { t ->
-                    Tab(
-                        selected = currentTab == t,
-                        onClick = {
-                            if (t == PanelTab.Kitchen && searching.value) stopSearch()
-                            tab.value = t
-                            notice.value = null
-                        },
-                        text = { Text(t.label, maxLines = 1) },
-                        modifier = Modifier.weight(1.0f)
-                    )
+            // Slate: pill tabs with a coral selected state (the plain tabs had no indicator)
+            org.futo.inputmethod.latin.uix.SlatePillTabs(
+                labels = PanelTab.entries.map { it.label },
+                selected = currentTab.ordinal,
+                onSelect = { i ->
+                    val t = PanelTab.entries[i]
+                    if (t == PanelTab.Kitchen && searching.value) stopSearch()
+                    tab.value = t
+                    notice.value = null
                 }
-            }
+            )
 
             val message = notice.value ?: if (!acceptsImages) "$NO_IMAGE_APP You can still look around." else null
             if (message != null) {

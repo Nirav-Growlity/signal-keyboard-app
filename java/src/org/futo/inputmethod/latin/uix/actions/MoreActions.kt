@@ -61,6 +61,7 @@ import sh.calvin.reorderable.rememberReorderableLazyGridState
 
 @Composable
 fun ActionItem(action: Action, modifier: Modifier = Modifier, dragIcon: Boolean = false, dragIconModifier: Modifier = Modifier) {
+    if(org.futo.inputmethod.latin.uix.settings.usesGboardSettings()) return org.futo.inputmethod.latin.uix.SlateActionItem(action, modifier, dragIcon, dragIconModifier) // Slate
     Surface(color = LocalKeyboardScheme.current.keyboardContainer,
         modifier = modifier
             .fillMaxWidth()
