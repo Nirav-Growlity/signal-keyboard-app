@@ -96,7 +96,7 @@ import java.net.URL
 
 object SelfUpdater {
     /** GitHub repo that publishes the APKs. Change this if the repo moves to another account. */
-    const val REPO = "Nirav-Growlity/signal-keyboard-app"
+    const val REPO = "Nirav-Growlity/slate-keyboard"
     const val NAV_PATH = "selfUpdate"
     private const val TAG = "SelfUpdater"
 

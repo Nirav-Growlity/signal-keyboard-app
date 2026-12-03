@@ -10,7 +10,7 @@
 # Secrets (repo Settings -> Secrets and variables -> Actions):
 #   KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
 # Always the same key, or Android refuses to install the update over the old app.
-name: Signal Keyboard release
+name: Slate release
 
 on:
   push:
@@ -125,7 +125,7 @@ jobs:
           FLAGS="--latest"
           if [ "$TEST_FIRST" = "true" ]; then FLAGS="--prerelease"; fi
           gh release create "build-$CODE" "signal-keyboard-$CODE.apk" \
-            --target "$GITHUB_SHA" --title "Signal Keyboard $NAME" --notes "$NOTES" $FLAGS
+            --target "$GITHUB_SHA" --title "Slate $NAME" --notes "$NOTES" $FLAGS
 
       - uses: actions/upload-artifact@v4
         with:

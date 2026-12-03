@@ -13,7 +13,7 @@ param(
     [int]$Promote = 0,
     [switch]$Local,
     [string]$Notes = "",
-    [string]$Repo = "Nirav-Growlity/signal-keyboard-app",
+    [string]$Repo = "Nirav-Growlity/slate-keyboard",
     [int]$VersionCode = 0
 )
 # Not "Stop": Windows PowerShell 5.1 would treat stderr warnings as fatal. Exit codes are checked instead.

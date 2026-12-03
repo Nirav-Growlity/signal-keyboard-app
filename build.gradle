@@ -314,7 +314,7 @@ android {
         signal {
             dimension "buildType"
             applicationIdSuffix ".signalkeyboard"
-            versionNameSuffix "-signalkeyboard"
+            versionNameSuffix "-slate"
 
             buildConfigField "boolean", "IS_PLAYSTORE_BUILD", "false"
             buildConfigField "boolean", "UPDATE_CHECKING", "false"
