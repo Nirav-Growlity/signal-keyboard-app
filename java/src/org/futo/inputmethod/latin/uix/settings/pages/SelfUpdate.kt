@@ -239,8 +239,10 @@ object SelfUpdater {
 
     /**
      * Asks GitHub for the latest release, at most every 6 hours, and returns its build number if it is
-     * newer than this one. Never throws. Call it off the main thread.
+     * newer than this one. Never throws. Call it off the main thread. Synchronized so the keyboard
+     * opening (onCreate + onStartInputView) doesn't send two requests at once.
      */
+    @Synchronized
     fun checkIfDue(context: Context): Int? {
         val p = prefs(context) ?: return null
         if (recent(p.getLong("lastCheck", 0), CHECK_EVERY_MS)) return cachedNewerBuild(context)
@@ -262,12 +264,19 @@ object SelfUpdater {
 
     /** Called when Android's installer is opened for [build]. */
     fun markInstallStarted(context: Context, build: Int) {
-        prefs(context)?.edit()?.putInt("pendingBuild", build)?.apply()
+        prefs(context)?.edit()?.putInt("pendingBuild", build)?.putLong("pendingAt", System.currentTimeMillis())?.apply()
+    }
+
+    /** Forgets the install attempt, so its card isn't shown again. */
+    fun forgetInstallAttempt(context: Context) {
+        prefs(context)?.edit()?.remove("pendingBuild")?.remove("pendingAt")?.apply()
     }
 
     /**
      * After the installer was opened: [InstallOutcome.Installed] once, the first time the app runs as
      * the new build, or [InstallOutcome.NotInstalled] while the old build is still the one running.
+     * A failed attempt is forgotten after a day, or once a build newer than it is out (then the
+     * normal "Update available" card shows instead). Reads a file, so call it off the main thread.
      */
     fun installOutcome(context: Context): InstallOutcome? {
         val p = prefs(context) ?: return null
@@ -275,22 +284,32 @@ object SelfUpdater {
         return when {
             pending <= 0 -> null
             BuildConfig.VERSION_CODE >= pending -> {
-                p.edit().remove("pendingBuild").apply()
+                forgetInstallAttempt(context)
                 InstallOutcome.Installed(BuildConfig.VERSION_CODE)
+            }
+            !recent(p.getLong("pendingAt", 0), 24L * 60 * 60 * 1000) || p.getInt("latestBuild", 0) > pending -> {
+                forgetInstallAttempt(context)
+                null
             }
             else -> InstallOutcome.NotInstalled(pending)
         }
     }
 
     // ---- "Update available" in the keyboard's suggestion bar ----
-    /** The build to announce in the keyboard, or null. At most every 12 hours, never again once closed with X. */
+    /**
+     * The build to announce in the keyboard, or null: at most every 12 hours, and never again once
+     * closed with X. Call [markKeyboardNoticeShown] once it is on screen. Off the main thread.
+     */
     fun buildForKeyboardNotice(context: Context): Int? {
         val build = checkIfDue(context) ?: return null
         val p = prefs(context) ?: return null
         if (p.getInt("noticeClosedBuild", 0) >= build) return null
         if (recent(p.getLong("noticeShownAt", 0), KEYBOARD_NOTICE_EVERY_MS)) return null
-        p.edit().putLong("noticeShownAt", System.currentTimeMillis()).apply()
         return build
+    }
+
+    fun markKeyboardNoticeShown(context: Context) {
+        prefs(context)?.edit()?.putLong("noticeShownAt", System.currentTimeMillis())?.apply()
     }
 
     fun closeKeyboardNotice(context: Context, build: Int) {
@@ -374,25 +393,33 @@ class SelfUpdateJobService : JobService() {
 fun SelfUpdateHomeBanner() {
     val context = LocalContext.current
     val navController = LocalNavController.current
-    val outcome = remember { SelfUpdater.installOutcome(context) }
+    var outcome by remember { mutableStateOf<SelfUpdater.InstallOutcome?>(null) }
     var outcomeHidden by remember { mutableStateOf(false) }
     val latest by SelfUpdater.latestBuild.collectAsState()
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
+        outcome = withContext(Dispatchers.IO) {
+            SelfUpdater.scheduleBackgroundCheck(context) // also set up here, in case the keyboard's try failed
             SelfUpdater.cachedNewerBuild(context)
-            SelfUpdater.checkIfDue(context)
+            SelfUpdater.installOutcome(context)
         }
+        withContext(Dispatchers.IO) { SelfUpdater.checkIfDue(context) }
     }
     fun openUpdates() {
         if (navController != null) navController.navigate(SelfUpdater.NAV_PATH)
         else SettingsActivity.openToNavDest(context, SelfUpdater.NAV_PATH)
     }
 
+    val o = outcome
     when {
-        outcome is SelfUpdater.InstallOutcome.NotInstalled -> UpdateCard(
-            "The update to build ${outcome.build} didn't install",
+        o is SelfUpdater.InstallOutcome.NotInstalled && !outcomeHidden -> UpdateCard(
+            "The update to build ${o.build} didn't install",
             "You're still on build ${BuildConfig.VERSION_CODE}. Open the update screen to try again.",
-            "Open updates"
+            "Open updates",
+            dismissLabel = "Dismiss",
+            onDismiss = {
+                outcomeHidden = true
+                SelfUpdater.forgetInstallAttempt(context)
+            }
         ) { openUpdates() }
 
         latest > BuildConfig.VERSION_CODE -> UpdateCard(
@@ -401,8 +428,8 @@ fun SelfUpdateHomeBanner() {
             "Update now"
         ) { openUpdates() }
 
-        outcome is SelfUpdater.InstallOutcome.Installed && !outcomeHidden -> UpdateCard(
-            "Updated to build ${outcome.build}",
+        o is SelfUpdater.InstallOutcome.Installed && !outcomeHidden -> UpdateCard(
+            "Updated to build ${o.build}",
             "The update installed. Your settings were kept.",
             "OK"
         ) { outcomeHidden = true }
@@ -410,7 +437,14 @@ fun SelfUpdateHomeBanner() {
 }
 
 @Composable
-private fun UpdateCard(title: String, body: String, button: String, onClick: () -> Unit) {
+private fun UpdateCard(
+    title: String,
+    body: String,
+    button: String,
+    dismissLabel: String? = null,
+    onDismiss: () -> Unit = {},
+    onClick: () -> Unit,
+) {
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -420,7 +454,12 @@ private fun UpdateCard(title: String, body: String, button: String, onClick: () 
         Column(Modifier.padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-            Button(onClick = onClick, modifier = Modifier.padding(top = 12.dp)) { Text(button) }
+            androidx.compose.foundation.layout.Row(Modifier.padding(top = 12.dp)) {
+                Button(onClick = onClick) { Text(button) }
+                if (dismissLabel != null) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.padding(start = 8.dp)) { Text(dismissLabel) }
+                }
+            }
         }
     }
 }
@@ -440,7 +479,8 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<UpdateState>(UpdateState.Checking) }
     var checkCount by remember { mutableStateOf(0) }
-    val outcome = remember { SelfUpdater.installOutcome(context) }
+    var outcome by remember { mutableStateOf<SelfUpdater.InstallOutcome?>(null) }
+    LaunchedEffect(Unit) { outcome = withContext(Dispatchers.IO) { SelfUpdater.installOutcome(context) } }
     var canNotify by remember { mutableStateOf(SelfUpdater.canNotify(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         canNotify = it
@@ -449,8 +489,9 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
     LaunchedEffect(checkCount) {
         state = UpdateState.Checking
         state = try {
-            val release = withContext(Dispatchers.IO) { SelfUpdater.fetchLatest() }
-            SelfUpdater.rememberLatest(context, release)
+            val release = withContext(Dispatchers.IO) {
+                SelfUpdater.fetchLatest().also { SelfUpdater.rememberLatest(context, it) }
+            }
             if (release.isNewer()) {
                 UpdateState.Available(release)
             } else {
@@ -494,14 +535,14 @@ fun SelfUpdateScreen(navController: NavHostController = rememberNavController())
 
     ScrollableList {
         ScreenTitle("Check for updates", showBack = true, navController)
-        when (outcome) {
+        when (val o = outcome) {
             is SelfUpdater.InstallOutcome.Installed -> UpdateCard(
-                "Updated to build ${outcome.build}",
+                "Updated to build ${o.build}",
                 "The update installed. Your settings were kept.",
                 "Check again"
             ) { checkCount++ }
             is SelfUpdater.InstallOutcome.NotInstalled -> UpdateCard(
-                "The update to build ${outcome.build} didn't install",
+                "The update to build ${o.build} didn't install",
                 "This phone is still on build ${BuildConfig.VERSION_CODE}. Tap \"Download and install\" below, " +
                     "then tap Update in Android's installer and wait until it finishes. If the installer " +
                     "shows an error, take a screenshot of it.",

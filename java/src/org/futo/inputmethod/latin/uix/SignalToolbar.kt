@@ -1,8 +1,8 @@
 package org.futo.inputmethod.latin.uix
 
-// Signal Keyboard: Gboard-style tool row for the idle suggestion strip. Only used by themes that
-// set AdvancedThemeOptions.gboardActionBar (the SignalMaterial theme). It only shows existing
-// actions, so it reads and writes no settings. Kept in its own file so upstream rebases stay clean.
+// Signal Keyboard: Gboard-style tool row for the idle suggestion strip, shown with every theme in
+// the signal flavor (other flavors: only themes that set AdvancedThemeOptions.gboardActionBar). It
+// only shows existing actions, so it reads and writes no settings. Kept in its own file so upstream rebases stay clean.
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -36,6 +36,9 @@ private val GboardToolbarActions = listOf(
     TextEditAction,
     ThemeAction,
 )
+
+/** Pinned actions that are already in the tool row aren't drawn a second time next to it. */
+val GboardToolbarActionSet: Set<Action> = GboardToolbarActions.toSet()
 
 val KeyboardColorScheme.usesGboardActionBar: Boolean
     get() = extended.advancedThemeOptions.gboardActionBar

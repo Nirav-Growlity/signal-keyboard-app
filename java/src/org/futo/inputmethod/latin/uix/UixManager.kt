@@ -1398,10 +1398,14 @@ class UixManager(private val latinIME: LatinIME) {
                 }
 
                 override fun onOpen(context: Context) {
+                    // Not closed for good: if the update isn't installed, it comes back in 12 hours
                     currentNotice.value = null
-                    org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.closeKeyboardNotice(context, build)
                     context.openManualUpdateCheck()
                 }
+            }
+            // The 12-hour wait starts only once the notice is really up
+            withContext(Dispatchers.IO) {
+                org.futo.inputmethod.latin.uix.settings.pages.SelfUpdater.markKeyboardNoticeShown(latinIME)
             }
             return
         }

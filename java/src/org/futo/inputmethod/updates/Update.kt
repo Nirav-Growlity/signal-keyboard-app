@@ -159,7 +159,10 @@ fun ConditionalMigrateUpdateNotice() {
     // Signal Keyboard: updates come from this fork's GitHub releases ("Check for updates manually"),
     // so FUTO's notice pointing to F-Droid / keyboard.futo.tech doesn't apply. Its place on the home
     // screen shows this app's own "Update available" / "Updated to build N" card instead.
-    if(BuildConfig.FLAVOR == "signal") return org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateHomeBanner()
+    if(BuildConfig.FLAVOR == "signal") {
+        org.futo.inputmethod.latin.uix.settings.pages.SelfUpdateHomeBanner()
+        return
+    }
     val context = LocalContext.current
     val value = useDataStore(dismissedMigrateUpdateNotice, blocking = true)
     if(!value.value) {

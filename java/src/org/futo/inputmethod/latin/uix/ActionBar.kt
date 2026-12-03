@@ -783,15 +783,15 @@ fun ImportantNoticeView(
 }
 
 @Composable
-fun RowScope.PinnedActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit) {
+fun RowScope.PinnedActionItems(onSelect: (Action) -> Unit, onLongSelect: (Action) -> Unit, exclude: Set<Action> = emptySet()) {
     val actions = if(!LocalInspectionMode.current) {
         useDataStoreValue(PinnedActions)
     } else {
         PinnedActions.default
     }
 
-    val actionItems = remember(actions) {
-        actions.toActionList()
+    val actionItems = remember(actions, exclude) {
+        actions.toActionList().filter { it !in exclude } // Signal Keyboard: no duplicates of the tool row
     }
 
     actionItems.forEach {
@@ -888,6 +888,7 @@ fun ActionBar(
                         ActionItems(onActionActivated, onActionAltActivated)
                     }
                 } else {
+                    var toolbarShown = false // Signal Keyboard
                     if (importantNotice != null) {
                         ImportantNoticeView(importantNotice)
                     } else {
@@ -905,6 +906,7 @@ fun ActionBar(
                         } else if(quickClipState != null) {
                             QuickClipView(quickClipState, onQuickClipDismiss)
                         } else if (shouldShowGboardToolbar(words)) { // Signal Keyboard: tool row when idle
+                            toolbarShown = true
                             GboardToolbar(onActionActivated, onActionAltActivated)
                         } else if (words != null) {
                             SuggestionItems(
@@ -928,7 +930,8 @@ fun ActionBar(
                         }
 
                         if(inlineSuggestions.isEmpty()) {
-                            PinnedActionItems(onActionActivated, onActionAltActivated)
+                            PinnedActionItems(onActionActivated, onActionAltActivated,
+                                exclude = if (toolbarShown) GboardToolbarActionSet else emptySet())
                         }
                     }
                 }
